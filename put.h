@@ -1,7 +1,7 @@
 #ifndef PUT_H
 #define PUT_H
 
-#include "Option.h"
+#include "option.h"
 
 /**
  * @brief Représente une option européenne de vente.

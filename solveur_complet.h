@@ -3,7 +3,7 @@
 
 #include <vector>
 
-#include "Option.h"
+#include "option.h"
 
 /**
  * @brief Résout l'EDP complète de Black-Scholes.

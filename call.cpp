@@ -1,4 +1,4 @@
-#include "Call.h"
+#include "call.h"
 
 #include <algorithm>
 #include <cmath>
@@ -17,6 +17,6 @@ double Call::conditionGauche(double t, double T, double r, double K) const {
 }
 
 double Call::conditionDroite(double t, double T, double r, double K, double L) const {
-    (void)L;
-    return K * std::exp(-r * (t - T));
+    // Quand S est très supérieur à K, le call vaut S moins le strike actualisé.
+    return L - K * std::exp(-r * (T - t));
 }

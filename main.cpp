@@ -1,11 +1,11 @@
 #include <iostream>
 #include <vector>
 
-#include "Call.h"
-#include "Put.h"
-#include "Sdl.h"
-#include "SolveurComplet.h"
-#include "SolveurReduit.h"
+#include "call.h"
+#include "put.h"
+#include "sdl.h"
+#include "solveur_complet.h"
+#include "solveur_reduit.h"
 
 int main() {
     // Paramètres donnés dans le sujet.

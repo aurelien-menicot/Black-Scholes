@@ -1,7 +1,7 @@
 #ifndef CALL_H
 #define CALL_H
 
-#include "Option.h"
+#include "option.h"
 
 /**
  * @brief Représente une option européenne d'achat.

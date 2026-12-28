@@ -1,0 +1,44 @@
+# Vérifie que le projet compile sous Linux et Windows avec la commande du sujet.
+name: Compilation
+
+# Se lance à chaque envoi sur main et à chaque pull request.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    # Debian 13 fournit SDL3 sous forme de paquet prêt à installer.
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v7
+      - name: Installer g++ et SDL3
+        run: |
+          apt-get update
+          apt-get install -y g++ pkg-config libsdl3-dev
+      - name: Compiler
+        run: g++ -g -Wall -Wextra -o prog *.cpp $(pkg-config --cflags --libs sdl3)
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v7
+      # MSYS2 fournit MinGW (g++ pour Windows) et SDL3.
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-sdl3
+      - name: Compiler
+        run: g++ -g -Wall -Wextra -o prog *.cpp $(pkg-config --cflags --libs sdl3)

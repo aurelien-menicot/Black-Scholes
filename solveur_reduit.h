@@ -3,7 +3,7 @@
 
 #include <vector>
 
-#include "Option.h"
+#include "option.h"
 
 /**
  * @brief Résout l'EDP réduite obtenue par changement de variables.
