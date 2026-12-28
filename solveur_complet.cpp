@@ -1,4 +1,4 @@
-#include "SolveurComplet.h"
+#include "solveur_complet.h"
 
 #include <vector>
 

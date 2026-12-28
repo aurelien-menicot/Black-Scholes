@@ -1,4 +1,4 @@
-#include "Sdl.h"
+#include "sdl.h"
 
 #include <iostream>
 
