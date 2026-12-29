@@ -8,10 +8,33 @@
  */
 class Put : public Option {
 public:
-    double payoff(double S, double K) const override;
+    /**
+     * @brief Calcule le payoff du put à la date terminale.
+     * @param S Prix du sous-jacent.
+     * @param K Strike.
+     * @return Valeur du payoff.
+     */
+     double payoff(double S, double K) const override;//const override pour forcer à réécrire la méthode
 
+    /**
+     * @brief Calcule la condition au bord S = 0.
+     * @param t Temps considéré.
+     * @param T Temps terminal.
+     * @param r Taux d'intérêt.
+     * @param K Strike.
+     * @return Valeur de l'option au bord S=0.
+     */
     double conditionGauche(double t, double T, double r, double K) const override;
 
+    /**
+     * @brief Calcule la condition au bord S = L.
+     * @param t Temps considéré.
+     * @param T Temps terminal.
+     * @param r Taux d'intérêt.
+     * @param K Strike.
+     * @param L Borne maximale du prix du sous-jacent.
+     * @return Valeur de l'option au bord droit.
+     */
     double conditionDroite(double t, double T, double r, double K, double L) const override;
 };
 

@@ -13,7 +13,7 @@ double Put::conditionGauche(double t, double T, double r, double K) const {
 
 double Put::conditionDroite(double t, double T, double r, double K, double L) const {
     // Ces paramètres ne sont pas utilisés par la condition du put à S = L.
-    (void)t;
+    (void)t;//(void) pour éviter les messages d'alertes d'arguments non utilisés
     (void)T;
     (void)r;
     (void)K;

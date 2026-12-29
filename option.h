@@ -20,7 +20,7 @@ public:
      * @param T Temps terminal.
      * @param r Taux d'intérêt.
      * @param K Strike.
-     * @return Valeur de l'option au bord gauche.
+     * @return Valeur de l'option au bord S=0.
      */
     virtual double conditionGauche(double t, double T, double r, double K) const = 0;
 
@@ -31,12 +31,14 @@ public:
      * @param r Taux d'intérêt.
      * @param K Strike.
      * @param L Borne maximale du prix du sous-jacent.
-     * @return Valeur de l'option au bord droit.
+     * @return Valeur de l'option au bord S=L.
      */
     virtual double conditionDroite(double t, double T, double r, double K, double L) const = 0;
 
-    /// Destructeur virtuel nécessaire pour une classe de base utilisée par héritage.
-    virtual ~Option() = default;
+    /**
+     * @brief Destructeur virtuel de la classe Option.
+     */
+     virtual ~Option() = default;
 };
 
 #endif

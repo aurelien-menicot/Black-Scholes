@@ -9,7 +9,7 @@ double Call::payoff(double S, double K) const {
 
 double Call::conditionGauche(double t, double T, double r, double K) const {
     // La condition du call à S = 0 vaut toujours zéro.
-    (void)t;
+    (void)t;//(void) pour éviter les messages d'alertes d'arguments non utilisés
     (void)T;
     (void)r;
     (void)K;
