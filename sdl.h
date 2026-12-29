@@ -16,12 +16,7 @@ public:
      * @param reduit Résultats de l'EDP réduite.
      * @param titre Texte permettant d'identifier le put ou le call.
      */
-    void afficherOption(
-        const std::vector<double>& prix,
-        const std::vector<double>& complet,
-        const std::vector<double>& reduit,
-        const std::string& titre
-    ) const;
+    void afficherOption(const std::vector<double>& prix,const std::vector<double>& complet,const std::vector<double>& reduit,const std::string& titre) const;
 };
 
 #endif
