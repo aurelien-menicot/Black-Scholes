@@ -70,3 +70,6 @@ Testing/
 # Fichiers intermédiaires de LaTeX
 *.aux
 *.toc
+
+# Documentation générée par Doxygen
+documentation/
