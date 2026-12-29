@@ -1,7 +1,7 @@
 #include "tridiagonal.h"
 
-#include <cstddef>
-#include <stdexcept>
+#include <cstddef> // Pour std::size_t : type des tailles et des indices
+#include <stdexcept> // Pour std::invalid_argument : erreur si les tailles sont incompatibles
 
 std::vector<double> resoudreTridiagonal(
     const std::vector<double>& sousDiag,
