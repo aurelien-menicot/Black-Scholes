@@ -49,7 +49,7 @@ void tracerCourbe(SDL_Renderer* renderer,const std::vector<double>& prix,const s
 void tracerAxes(SDL_Renderer* renderer) {
     SDL_SetRenderDrawColor(renderer, 80, 80, 80, 255);
 
-    SDL_RenderLine(renderer,float(MARGE_GAUCHE),floe(MARGE_HAUT),float(MARGE_GAUCHE),float(HAUTEUR - MARGE_BAS));
+    SDL_RenderLine(renderer,float(MARGE_GAUCHE),float(MARGE_HAUT),float(MARGE_GAUCHE),float(HAUTEUR - MARGE_BAS));
 
     SDL_RenderLine(renderer,float(MARGE_GAUCHE),float(HAUTEUR - MARGE_BAS),float(LARGEUR - MARGE_DROITE),float(HAUTEUR - MARGE_BAS));
 }
