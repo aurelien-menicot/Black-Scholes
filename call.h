@@ -14,7 +14,7 @@ public:
      * @param K Strike.
      * @return Valeur du payoff.
      */
-    double payoff(double S, double K) const override; //const override pour forcer à réécrire la méthode
+    double payoff(double S, double K) const override; // override : le compilateur vérifie qu'on redéfinit bien une méthode de Option
 
     /**
      * @brief Calcule la condition au bord S = 0.
