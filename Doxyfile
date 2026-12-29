@@ -1,0 +1,27 @@
+# Configuration de Doxygen. Lancer « doxygen » dans ce dossier,
+# puis ouvrir documentation/html/index.html dans un navigateur.
+# Les options absentes de ce fichier gardent leur valeur par défaut.
+
+# Titre et langue de la documentation.
+PROJECT_NAME     = "Black-Scholes"
+PROJECT_BRIEF    = "Résolution numérique de l'équation de Black-Scholes"
+OUTPUT_LANGUAGE  = French
+
+# Fichiers lus : les sources et les en-têtes de ce dossier.
+INPUT            = .
+FILE_PATTERNS    = *.h *.cpp
+
+# Tout documenter, y compris les membres privés et ce qui n'a pas de commentaire.
+EXTRACT_ALL      = YES
+EXTRACT_PRIVATE  = YES
+
+# Produire seulement des pages HTML, dans le dossier documentation.
+OUTPUT_DIRECTORY = documentation
+GENERATE_HTML    = YES
+GENERATE_LATEX   = NO
+
+# Dessiner l'héritage sans dépendre du logiciel Graphviz.
+HAVE_DOT         = NO
+
+# N'afficher dans le terminal que les avertissements.
+QUIET            = YES

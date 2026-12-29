@@ -15,13 +15,13 @@
  */
 class SolveurReduit {
 private:
-    double T_;
-    double r_;
-    double sigma_;
-    double K_;
-    double L_;
-    int M_;
-    int N_;
+    double T_;      ///< Temps terminal.
+    double r_;      ///< Taux d'intérêt.
+    double sigma_;  ///< Volatilité du sous-jacent.
+    double K_;      ///< Strike.
+    double L_;      ///< Borne maximale du prix du sous-jacent.
+    int M_;         ///< Nombre d'intervalles en temps.
+    int N_;         ///< Nombre d'intervalles en espace.
 
     double a_;     ///< Vitesse de décalage a = r - sigma^2/2.
     double xMin_;  ///< Bord gauche de la grille : ln(0.01), car ln(0) n'existe pas.
@@ -50,6 +50,13 @@ private:
 public:
     /**
      * @brief Construit un solveur de l'EDP réduite.
+     * @param T Temps terminal.
+     * @param r Taux d'intérêt.
+     * @param sigma Volatilité du sous-jacent.
+     * @param K Strike.
+     * @param L Borne maximale du prix du sous-jacent.
+     * @param M Nombre d'intervalles en temps.
+     * @param N Nombre d'intervalles en espace.
      */
     SolveurReduit(
         double T,
