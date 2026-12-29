@@ -1,0 +1,742 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{babel}
+\usepackage[hidelinks]{hyperref}
+
+% Couleurs des courbes.
+\definecolor{courbeput}{HTML}{257DE0}
+\definecolor{courbecall}{HTML}{F47230}
+
+% Emplacement à compléter : \afaire{personne}{ce qui manque}.
+% Quand tout est rempli, il ne doit plus rester aucun \afaire dans ce fichier.
+\newcommand{\afaire}[2]{%
+  \par\medskip\noindent
+  \fcolorbox{red!70!black}{red!6}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{%
+      \textbf{À COMPLÉTER (#1).} #2}}%
+  \par\medskip}
+
+% Raccourcis de notation.
+\newcommand{\Ct}{\tilde C}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\dd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\ddd}[2]{\frac{\partial^2 #1}{\partial #2^2}}
+
+\title{Équation de Black et Scholes\\[0.3em]
+  \large Projet PAP, ENSIIE 2A, 2026-2027}
+\author{Ruben \textsc{Byramjee} \and Aurélien \textsc{Menicot}}
+\date{}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+% ======================================================================
+\section{Le problème}
+
+Une option européenne donne le droit d'acheter (\emph{call}) ou de vendre
+(\emph{put}) une action à un prix fixé $K$, le \emph{strike}, à une date
+fixée $T$. Dans le modèle de Black et Scholes, son prix $C(t,s)$ dépend de la
+date $t$ et du prix $s$ de l'action, et vérifie
+\begin{equation}
+  \dd{C}{t} + rs\,\dd{C}{s} + \frac{\sigma^2}{2}s^2\,\ddd{C}{s} = rC
+  \qquad \text{sur } [0,T]\times[0,L],
+  \label{eq:complete}
+\end{equation}
+où $r$ est le taux d'intérêt et $\sigma$ la volatilité de l'action. On connaît
+le prix à l'échéance, appelé \emph{payoff} : $\max(0, K-s)$ pour un put et
+$\max(0, s-K)$ pour un call. On cherche le prix aujourd'hui, $C(0,s)$.
+
+Nous calculons ce prix de deux façons : en discrétisant directement
+l'équation~\eqref{eq:complete}, puis en la ramenant d'abord à une équation plus
+simple, l'EDP réduite. Les paramètres sont ceux du sujet :
+\[
+  T = 1, \quad r = 0{,}1, \quad \sigma = 0{,}1, \quad K = 100, \quad L = 300,
+  \quad M = N = 1000,
+\]
+où $M$ est le nombre d'intervalles en temps et $N$ le nombre d'intervalles en
+prix. Les deux méthodes renvoient leurs résultats aux mêmes prix
+$S_j = j\,L/N$, pour $j = 0, \dots, N$, ce qui permet de les comparer point par
+point.
+
+% ======================================================================
+\section{Conception}
+
+\subsection{Organisation du code}
+
+\begin{center}
+\begin{tabular}{ll}
+  \toprule
+  Élément & Rôle \\
+  \midrule
+  \code{Option} & Classe abstraite : payoff et conditions aux deux bords \\
+  \code{Put}, \code{Call} & Les deux options, qui héritent de \code{Option} \\
+  \code{SolveurComplet} & Résolution de l'EDP complète \\
+  \code{SolveurReduit} & Résolution de l'EDP réduite \\
+  \code{resoudreTridiagonal} & Résolution d'un système tridiagonal \\
+  \code{Sdl} & Affichage des courbes \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Pourquoi une classe abstraite \code{Option} ?}
+Un put et un call vérifient la même équation. Seuls changent le payoff et les
+valeurs aux bords. Ces trois informations sont donc des méthodes virtuelles
+pures de \code{Option}, redéfinies dans \code{Put} et \code{Call}. Les solveurs
+reçoivent une référence \code{const Option\&} et ne savent pas quelle option ils
+traitent : ils ne contiennent aucun test « est-ce un put ou un call ? ». Pour
+ajouter une option européenne d'un autre type, il suffirait d'écrire une
+nouvelle classe fille.
+
+\paragraph{Pourquoi la même interface pour les deux solveurs ?}
+Les deux classes ont le même constructeur et la même méthode
+\code{resoudre(const Option\&)}, qui renvoie les prix aux points $S_j$. Chacun
+peut ainsi écrire son solveur sans attendre l'autre, et l'affichage ne dépend
+pas de la méthode de calcul.
+
+\paragraph{Pourquoi une fonction pour le système tridiagonal ?}
+Chaque pas de temps du solveur réduit demande de résoudre un système
+tridiagonal, et il en va de même pour le schéma de Crank-Nicolson. Le code est
+donc écrit une seule fois. C'est une simple fonction, et non une classe, car
+elle n'a aucune donnée à conserver entre deux appels.
+
+\subsection{Diagramme UML}
+
+\afaire{à deux}{Diagramme UML complet, à dessiner quand les classes seront
+  stables. Le sujet l'exige.}
+
+\subsection{Compilation sous Linux et Windows}
+
+À chaque envoi sur \code{main} et à chaque \emph{pull request}, GitHub compile
+le projet sous Linux et sous Windows (avec MinGW), avec la commande exacte du
+sujet. Un projet qui ne compile pas vaut zéro : nous voulions le savoir tout de
+suite, et sur un autre ordinateur que les nôtres. Cette vérification porte sur
+la compilation, pas sur l'exactitude des résultats.
+
+% ======================================================================
+\section{La condition au bord droit du call}
+\label{sec:bord}
+
+Pour le call en $s = L$, le sujet donne $C(t,L) = Ke^{-r(t-T)}$. Nous ne
+l'avons pas utilisée, car elle contredit le payoff. En $t = T$, elle donne
+$K = 100$, alors que le payoff vaut $L - K = 200$. Nous utilisons à la place
+\begin{equation}
+  C(t,L) = L - Ke^{-r(T-t)}.
+  \label{eq:bordcall}
+\end{equation}
+
+\paragraph{Justification.} La parité call-put relie les deux options de même
+strike et de même échéance. Détenir un call et avoir vendu un put rapporte
+$\max(0,s-K) - \max(0,K-s) = s - K$ à l'échéance, quel que soit $s$. On obtient
+le même montant en détenant une action et en devant rembourser $K$ à la date
+$T$, ce qui vaut $s - Ke^{-r(T-t)}$ à la date $t$. Deux placements qui
+rapportent toujours la même somme ont le même prix, donc
+\begin{equation}
+  \text{Call}(t,s) - \text{Put}(t,s) = s - Ke^{-r(T-t)}.
+  \label{eq:parite}
+\end{equation}
+Quand le prix de l'action devient très grand devant $K$, le put ne sera presque
+sûrement pas exercé et son prix tend vers $0$. Donc
+\[
+  \text{Call}(t,L) = L - Ke^{-r(T-t)} + o(1) \qquad \text{quand } L \to +\infty.
+\]
+
+\paragraph{Pourquoi $o(1)$ et pas un équivalent ?} Écrire
+$\text{Call}(t,L) \sim L$ serait vrai, mais ne suffirait pas : $L$, $L - 100$ et
+$L + 50$ sont tous équivalents à $L$. Un équivalent ne contrôle que l'erreur
+relative et laisse libre le terme $Ke^{-r(T-t)}$, qui est justement celui que
+l'on cherche. Le $o(1)$ dit que l'erreur \emph{absolue} tend vers $0$.
+
+\paragraph{Est-ce que $L = 300$ est assez grand ?} L'erreur commise est
+exactement le prix du put en $s = L$. En $t = 0$, la formule exacte de la
+section~\ref{sec:verif} donne environ $3 \times 10^{-33}$ : elle est
+négligeable. La condition~\eqref{eq:bordcall} redonne aussi le payoff en
+$t = T$.
+
+\paragraph{Effet sur le résultat.} Nous avons fait l'essai avec la formule du
+sujet dans le solveur réduit. En $s = 300$, elle donne un call à $110{,}52$ au
+lieu de $209{,}52$, soit une erreur de $99$.
+
+% ======================================================================
+\section{Résolution des systèmes tridiagonaux}
+\label{sec:thomas}
+
+\subsection{Pourquoi l'algorithme de Thomas ?}
+
+À chaque pas de temps, il faut résoudre un système de $n = N - 1 = 999$
+équations. Dans l'équation $i$, seules trois inconnues voisines apparaissent :
+\begin{equation}
+  a_i\,x_{i-1} + b_i\,x_i + c_i\,x_{i+1} = d_i.
+  \label{eq:tridiagonal}
+\end{equation}
+La matrice n'a donc que trois diagonales non nulles. Un pivot de Gauss
+classique ignorerait cette structure et passerait son temps à combiner des
+zéros. L'algorithme de Thomas est un pivot de Gauss limité aux trois diagonales.
+
+\begin{center}
+\begin{tabular}{lcc}
+  \toprule
+  & Gauss classique & Thomas \\
+  \midrule
+  Opérations pour $n$ inconnues & environ $\frac{2}{3}n^3$ & environ $8n$ \\
+  Pour $n = 999$, à chaque pas de temps & $6{,}6 \times 10^8$ & $8 \times 10^3$ \\
+  Coefficients de matrice stockés & $n^2$ & $3n$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Comme il y a $1000$ pas de temps par option, cet écart est décisif.
+
+\subsection{L'algorithme}
+
+\paragraph{Descente.} On parcourt les lignes~\eqref{eq:tridiagonal} de haut en bas. Sur chacune, on
+élimine $x_{i-1}$ grâce à la ligne précédente, puis on divise par le pivot. La
+ligne devient $x_i + c'_i\,x_{i+1} = d'_i$, avec
+\[
+  c'_0 = \frac{c_0}{b_0}, \quad d'_0 = \frac{d_0}{b_0}, \qquad
+  p_i = b_i - a_i c'_{i-1}, \quad
+  c'_i = \frac{c_i}{p_i}, \quad
+  d'_i = \frac{d_i - a_i d'_{i-1}}{p_i}.
+\]
+
+\paragraph{Remontée.} La dernière ligne donne directement
+$x_{n-1} = d'_{n-1}$. On en déduit les autres inconnues de bas en haut :
+$x_i = d'_i - c'_i\,x_{i+1}$.
+
+\subsection{Pourquoi il n'y a pas de division par zéro}
+
+L'algorithme n'échange pas de lignes, donc un pivot $p_i$ nul le bloquerait.
+Pour le schéma implicite de la section~\ref{sec:schema}, $a_i = c_i = -\lambda$
+et $b_i = 1 + 2\lambda$, avec $\lambda > 0$. On vérifie par récurrence que
+$|c'_i| < 1$ :
+\begin{itemize}
+  \item au départ, $|c'_0| = \dfrac{\lambda}{1+2\lambda} < 1$ ;
+  \item si $|c'_{i-1}| < 1$, alors
+    $p_i = 1 + 2\lambda + \lambda c'_{i-1} > 1 + \lambda$, donc
+    $|c'_i| = \dfrac{\lambda}{p_i} < 1$.
+\end{itemize}
+Tous les pivots sont donc supérieurs à $1$. Plus généralement, il suffit que
+la diagonale soit strictement dominante, c'est-à-dire
+$|b_i| > |a_i| + |c_i|$ sur chaque ligne.
+
+\subsection{Réalisation}
+
+Les quatre vecteurs passés à \code{resoudreTridiagonal} ont la même taille,
+pour que l'indice $i$ désigne toujours la ligne $i$. En contrepartie, la
+première case de la sous-diagonale et la dernière de la sur-diagonale ne servent
+pas. Si les tailles diffèrent, la fonction lève une exception
+\code{std::invalid\_argument} plutôt que de lire en dehors d'un vecteur.
+
+% ======================================================================
+\section{EDP complète : schéma de Crank-Nicolson}
+
+\afaire{Ruben}{Le schéma de Crank-Nicolson et son choix, les coefficients du
+  système tridiagonal, la vérification de la diagonale dominante, les conditions
+  aux bords, les difficultés rencontrées et la vérification du résultat.}
+
+% ======================================================================
+\section{EDP réduite : schéma implicite}
+
+\subsection{Changement de variables}
+\label{sec:variables}
+
+Le but est de passer de l'équation~\eqref{eq:complete} à l'équation~(5) du
+sujet, qui n'a plus qu'une dérivée seconde et un coefficient constant. Nous le
+faisons en quatre étapes, chacune supprimant une difficulté. Chaque nouvelle
+fonction porte une nouvelle lettre, et on note
+\[
+  a = r - \frac{\sigma^2}{2} = 0{,}095.
+\]
+
+\subsubsection*{Étape 1 : inverser le temps}
+
+On connaît le prix à l'échéance $t = T$, et on veut que ce soit le point de
+départ. On pose $\tau = T - t$, le temps restant, et $C(t,s) = U(\tau,s)$.
+Comme la dérivée de $T - t$ par rapport à $t$ vaut $-1$,
+\[
+  \dd{C}{t} = -\dd{U}{\tau}.
+\]
+Les dérivées en $s$ ne changent pas. En isolant la dérivée en temps, on obtient
+\[
+  \dd{U}{\tau} = \frac{\sigma^2}{2}s^2\,\ddd{U}{s} + rs\,\dd{U}{s} - rU.
+\]
+
+\subsubsection*{Étape 2 : passer au logarithme}
+
+Les coefficients $s$ et $s^2$ varient, et on les veut constants. On pose
+$y = \ln s$, pour $s > 0$, et $U(\tau,s) = D(\tau, \ln s)$. En dérivant la
+fonction composée, puis le produit de $\frac{1}{s}$ par $\dd{D}{y}$,
+\[
+  s\,\dd{U}{s} = \dd{D}{y},
+  \qquad
+  s^2\,\ddd{U}{s} = \ddd{D}{y} - \dd{D}{y}.
+\]
+On remplace et on regroupe les dérivées premières, dont le coefficient devient
+$r - \frac{\sigma^2}{2} = a$ :
+\[
+  \dd{D}{\tau} = \frac{\sigma^2}{2}\,\ddd{D}{y} + a\,\dd{D}{y} - rD.
+\]
+
+\subsubsection*{Étape 3 : supprimer \texorpdfstring{$-rD$}{-rD}}
+
+Seul, ce terme donnerait $\dd{D}{\tau} = -rD$, dont les solutions sont
+proportionnelles à $e^{-r\tau}$ : c'est l'actualisation. On la met en facteur en
+posant $D(\tau,y) = e^{-r\tau}E(\tau,y)$. Alors
+\[
+  \dd{D}{\tau} = e^{-r\tau}\left(-rE + \dd{E}{\tau}\right).
+\]
+On remplace et on divise par $e^{-r\tau}$, qui n'est jamais nul. Les deux termes
+$-rE$ s'annulent :
+\[
+  \dd{E}{\tau} = \frac{\sigma^2}{2}\,\ddd{E}{y} + a\,\dd{E}{y}.
+\]
+
+\subsubsection*{Étape 4 : supprimer la dérivée première}
+
+Seul, le terme $a\,\partial E/\partial y$ donnerait des solutions de la forme $f(y + a\tau)$ : la courbe
+glisse sans se déformer. On suit ce glissement en prenant $x = y + a\tau$ comme
+variable, et on pose $E(\tau,y) = \Ct(\tau, y + a\tau)$. Ici, $\tau$ apparaît
+deux fois, directement et dans $x$, donc
+\[
+  \dd{E}{\tau} = \dd{\Ct}{\tau} + a\,\dd{\Ct}{x},
+  \qquad
+  \dd{E}{y} = \dd{\Ct}{x},
+  \qquad
+  \ddd{E}{y} = \ddd{\Ct}{x}.
+\]
+Les termes en $a$ s'annulent et il reste l'équation~(5) du sujet :
+\begin{equation}
+  \boxed{\;\dd{\Ct}{\tau} = \mu\,\ddd{\Ct}{x},
+  \qquad \mu = \frac{\sigma^2}{2} = 0{,}005.\;}
+  \label{eq:reduite}
+\end{equation}
+
+\subsubsection*{Bilan}
+
+En remontant les quatre étapes,
+\begin{equation}
+  C(t,s) = e^{-r\tau}\,\Ct(\tau,x),
+  \qquad \tau = T - t,
+  \qquad x = \ln s + a\tau.
+  \label{eq:bilan}
+\end{equation}
+Les variables $\tilde t$ et $\tilde s$ du sujet sont ici $\tau$ et $x$. Le
+nombre $\mu$ de l'équation~\eqref{eq:reduite} n'est pas la dérive de l'action,
+que le sujet note aussi $\mu$. En $\tau = 0$, on a $x = \ln s$ et
+$e^{-r\tau} = 1$ : la condition initiale est simplement le payoff,
+$\Ct(0,x) = \text{payoff}(e^x)$.
+
+\subsection{Grille en \texorpdfstring{$x$}{x}}
+\label{sec:grille}
+
+L'équation réduite s'écrit en $x$, donc la grille est régulière en $x$, et non
+en $s$ : c'est ce qui donne les mêmes coefficients sur toutes les lignes du
+système. On prend
+\[
+  x_{\min} = \ln(0{,}01), \qquad
+  x_{\max} = \ln L + aT \approx 5{,}80, \qquad
+  \Delta x = \frac{x_{\max} - x_{\min}}{N} \approx 0{,}0104.
+\]
+
+\paragraph{Bord droit.} On veut le prix jusqu'à $s = L$ en $t = 0$, donc en
+$\tau = T$. D'après~\eqref{eq:bilan}, ce point correspond à $x = \ln L + aT$.
+
+\paragraph{Bord gauche.} On ne peut pas partir de $s = 0$, car
+$\ln s \to -\infty$. Il faut couper la grille à un petit prix
+$s_{\min} > 0$, ce qui demande un compromis :
+\begin{itemize}
+  \item trop grand, on applique en $s_{\min}$ une condition qui n'est vraie
+    qu'en $s = 0$ ;
+  \item trop petit, on étale les mêmes $N$ intervalles sur une plus grande
+    longueur, donc $\Delta x$ augmente et la précision baisse partout.
+\end{itemize}
+Pour mesurer ce compromis, nous avons changé $s_{\min}$ sans toucher au reste,
+et comparé les résultats à la formule exacte de la section~\ref{sec:verif} :
+
+\begin{center}
+\begin{tabular}{cccc}
+  \toprule
+  $s_{\min}$ & $\Delta x$ & Erreur max. du put & Erreur max. du call \\
+  \midrule
+  $0{,}3$   & $0{,}0070$ & $0{,}0931$ & $0{,}0022$ \\
+  $0{,}1$   & $0{,}0081$ & $0{,}0020$ & $0{,}0028$ \\
+  $\mathbf{0{,}01}$ & $\mathbf{0{,}0104}$ & $\mathbf{0{,}0031}$ & $\mathbf{0{,}0044}$ \\
+  $0{,}001$ & $0{,}0127$ & $0{,}0055$ & $0{,}0060$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Avec $s_{\min} = 0{,}3$, qui est le premier prix non nul à calculer, l'erreur du
+put est mauvaise : elle se situe au bord. Avec $0{,}01$, l'erreur de la condition
+au bord est au plus de $0{,}01$, et elle reste loin en dessous de ce premier prix.
+Le tableau montre que $0{,}1$ aurait été un peu plus précis. Nous gardons
+$0{,}01$ : le bord est trente fois plus petit que le premier prix utile, et la
+précision reste de quelques millièmes.
+
+\subsection{Schéma aux différences finies implicite}
+\label{sec:schema}
+
+On découpe $[0,T]$ en $M$ pas de durée $\Delta\tau = T/M = 0{,}001$, et on note
+$u_j^n$ la valeur approchée de $\Ct(\tau_n, x_j)$. On remplace la dérivée en
+temps par une variation divisée par le pas, et la dérivée seconde par la
+différence entre la pente à droite et la pente à gauche :
+\[
+  \dd{\Ct}{\tau} \approx \frac{u_j^{n+1} - u_j^n}{\Delta\tau},
+  \qquad
+  \ddd{\Ct}{x} \approx \frac{u_{j+1} - 2u_j + u_{j-1}}{\Delta x^2}.
+\]
+Dans le schéma \emph{implicite}, demandé par le sujet, la dérivée seconde est
+prise à l'instant $n+1$, encore inconnu. En posant
+$\lambda = \mu\,\Delta\tau/\Delta x^2 \approx 0{,}046$ et en regroupant les
+inconnues à gauche, on obtient pour $j = 1, \dots, N-1$
+\begin{equation}
+  -\lambda\,u_{j-1}^{n+1} + (1 + 2\lambda)\,u_j^{n+1}
+  - \lambda\,u_{j+1}^{n+1} = u_j^n.
+  \label{eq:schema}
+\end{equation}
+Chaque inconnue dépend de ses deux voisines : il faut toutes les calculer en
+même temps. C'est un système tridiagonal, résolu par l'algorithme de la
+section~\ref{sec:thomas}. On répète l'opération $M$ fois, de $\tau = 0$ à
+$\tau = T$.
+
+\paragraph{Intérêt du schéma implicite : la stabilité.} Soit $u_j^{n+1}$ la plus
+grande valeur au nouvel instant, et supposons qu'elle soit atteinte à
+l'intérieur de la grille. Ses voisines sont plus petites, donc
+\eqref{eq:schema} donne
+\[
+  (1+2\lambda)\,u_j^{n+1} = u_j^n + \lambda\left(u_{j-1}^{n+1} + u_{j+1}^{n+1}\right)
+  \le u_j^n + 2\lambda\,u_j^{n+1},
+  \qquad\text{d'où}\qquad u_j^{n+1} \le u_j^n.
+\]
+Le même raisonnement s'applique au minimum. Le schéma ne crée donc jamais de
+valeur plus grande ou plus petite que celles de l'instant précédent et des
+bords : les erreurs ne sont pas amplifiées, quels que soient $\Delta\tau$ et
+$\Delta x$.
+
+Le schéma explicite éviterait le système à résoudre, mais il n'est stable que si
+$\lambda \le \frac12$. Cette condition est vérifiée avec nos valeurs. Elle ne le
+serait plus à partir de $N \approx 3300$ avec le même nombre de pas de temps. Le
+schéma implicite permet donc d'affiner la grille sans cette contrainte.
+
+\subsection{Conditions aux bords}
+
+Les points $j = 0$ et $j = N$ n'ont qu'un voisin : leurs valeurs doivent être
+données à chaque pas de temps. La classe \code{Option} fournit ces valeurs pour
+le prix $C$, alors que le solveur calcule $\Ct$. D'après~\eqref{eq:bilan}, il
+faut donc les multiplier par $e^{r\tau}$.
+
+\paragraph{Un prix mobile à droite.} La grille en $x$ est fixe, mais le prix qui
+correspond à son dernier point dépend du temps. De $x_{\max} = \ln s + a\tau$,
+on tire
+\[
+  s_d(\tau) = e^{\,x_{\max} - a\tau}.
+\]
+Ce prix passe de $329{,}9$ en $\tau = 0$ à $300$ en $\tau = T$. C'est lui, et non
+$L$, qu'il faut donner à la condition du call :
+
+\begin{center}
+\begin{tabular}{lll}
+  \toprule
+  & Bord gauche, $\Ct(\tau, x_{\min})$ & Bord droit, $\Ct(\tau, x_{\max})$ \\
+  \midrule
+  Put & $e^{r\tau} \times Ke^{-r\tau} = K$ & $0$ \\
+  Call & $0$ & $e^{r\tau}\left(s_d(\tau) - Ke^{-r\tau}\right) = e^{r\tau}s_d(\tau) - K$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Nous avons fait l'essai en gardant $s = 300$ au bord droit pendant tout le
+calcul : l'erreur maximale du call passe de $0{,}0044$ à $5{,}58$.
+
+\paragraph{Dans le système.} Pour $j = 1$, l'équation~\eqref{eq:schema} contient
+$u_0^{n+1}$, qui est connu. Le terme $\lambda\,u_0^{n+1}$ passe donc dans le
+second membre. On fait de même avec $\lambda\,u_N^{n+1}$ pour $j = N-1$. Il reste
+$N - 1$ inconnues, les points intérieurs.
+
+\subsection{Retour aux prix}
+
+À la fin du calcul, on connaît $\Ct(T, x_j)$ sur la grille en $x$, mais on veut
+$C(0, S_j)$. Pour chaque prix $S_j > 0$, on calcule $x = \ln S_j + aT$. Ce point
+tombe en général entre deux points $x_i$ et $x_{i+1}$ de la grille. On note $w$
+sa position entre les deux, de $0$ à $1$, et on fait une interpolation linéaire :
+\[
+  C(0,S_j) \approx e^{-rT}\left[(1-w)\,u_i^M + w\,u_{i+1}^M\right],
+  \qquad w = \frac{x - x_i}{\Delta x}.
+\]
+En $S_0 = 0$, le logarithme n'existe pas : on utilise directement la condition au
+bord gauche, qui est connue.
+
+\paragraph{Pourquoi une interpolation linéaire ?} Son erreur est de l'ordre de
+$\Delta x^2$, comme celle du schéma en $x$. Une formule plus compliquée
+améliorerait l'interpolation sans supprimer l'erreur du schéma.
+
+% ======================================================================
+\section{Vérification avec la formule exacte}
+\label{sec:verif}
+
+Pour ce modèle, le prix exact est connu :
+\[
+  \text{Call}(0,s) = s\,\mathcal N(d_1) - Ke^{-rT}\,\mathcal N(d_2),
+\]
+\[
+  d_1 = \frac{\ln(s/K) + \left(r + \frac{\sigma^2}{2}\right)T}{\sigma\sqrt T},
+  \qquad d_2 = d_1 - \sigma\sqrt T,
+\]
+où $\mathcal N$ est la fonction de répartition de la loi normale centrée réduite.
+Le put s'en déduit par la parité~\eqref{eq:parite}. Nous avons comparé cette
+formule aux résultats du solveur réduit pour les $1000$ prix $S_j > 0$. Le
+programme de comparaison n'est pas joint : il possède son propre \code{main}, et
+la commande du sujet, qui compile tous les fichiers \code{*.cpp}, échouerait.
+
+\subsection{Solveur réduit}
+
+L'erreur maximale est de $0{,}0031$ pour le put et de $0{,}0044$ pour le call,
+toutes deux en $s = 98{,}1$, près du strike.
+
+\begin{center}
+\begin{tabular}{ccccc}
+  \toprule
+  & \multicolumn{2}{c}{Put} & \multicolumn{2}{c}{Call} \\
+  \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+  $s$ & Solveur & Exact & Solveur & Exact \\
+  \midrule
+  $90$      & $3{,}8477$ & $3{,}8457$ & $3{,}3649$  & $3{,}3619$ \\
+  $99{,}9$  & $0{,}8093$ & $0{,}8067$ & $10{,}2268$ & $10{,}2230$ \\
+  $110{,}1$ & $0{,}0953$ & $0{,}0936$ & $19{,}7129$ & $19{,}7099$ \\
+  $150$     & $0{,}0000$ & $0{,}0000$ & $59{,}5182$ & $59{,}5163$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[
+      group style={group size=2 by 1, horizontal sep=0.8cm,
+        yticklabels at=edge left},
+      width=0.53\linewidth, height=6.2cm,
+      xmin=60, xmax=150, ymin=0, ymax=5,
+      xlabel={Prix de l'action $s$},
+      axis lines=left,
+      ymajorgrids, grid style={black!10},
+      tick label style={font=\small}, label style={font=\small},
+      title style={font=\small\bfseries},
+      ]
+      \nextgroupplot[title={Put}, ylabel={Erreur absolue ($\times 10^{-3}$)}]
+      \addplot[courbeput, line width=0.6pt] coordinates {
+      (60,0.69) (60.3,0.55) (60.6,0.63) (60.9,0.63) (61.2,0.54) (61.5,0.71) (61.8,0.40)
+      (62.1,0.78) (62.4,0.21) (62.7,0.81) (63,0.01) (63.3,0.81) (63.6,0.25) (63.9,0.74)
+      (64.2,0.48) (64.5,0.59) (64.8,0.65) (65.1,0.35) (65.4,0.74) (65.7,0.01) (66,0.74)
+      (66.3,0.17) (66.6,0.62) (66.9,0.45) (67.2,0.36) (67.5,0.60) (67.8,0.06) (68.1,0.60)
+      (68.4,0.03) (68.7,0.42) (69,0.31) (69.3,0.07) (69.6,0.40) (69.9,0.36) (70.2,0.29)
+      (70.5,0.00) (70.8,0.03) (71.1,0.13) (71.4,0.52) (71.7,0.03) (72,0.29) (72.3,0.28)
+      (72.6,0.19) (72.9,0.73) (73.2,0.33) (73.5,0.56) (73.8,0.63) (74.1,0.55) (74.4,0.93)
+      (74.7,0.75) (75,0.84) (75.3,0.99) (75.6,0.97) (75.9,1.06) (76.2,1.16) (76.5,1.21)
+      (76.8,1.17) (77.1,1.41) (77.4,1.35) (77.7,1.39) (78,1.65) (78.3,1.33) (78.6,1.68)
+      (78.9,1.82) (79.2,1.08) (79.5,1.97) (79.8,1.86) (80.1,1.31) (80.4,2.22) (80.7,1.74)
+      (81,1.61) (81.3,2.39) (81.6,1.47) (81.9,1.89) (82.2,2.47) (82.5,1.07) (82.8,2.13)
+      (83.1,2.48) (83.4,0.56) (83.7,2.31) (84,2.44) (84.3,0.03) (84.6,2.43) (84.9,2.37)
+      (85.2,0.25) (85.5,2.50) (85.8,2.30) (86.1,0.37) (86.4,2.52) (86.7,2.28) (87,0.60)
+      (87.3,2.50) (87.6,2.30) (87.9,0.96) (88.2,2.42) (88.5,2.39) (88.8,1.04) (89.1,2.27)
+      (89.4,2.53) (89.7,0.67) (90,2.03) (90.3,2.70) (90.6,0.11) (90.9,1.67) (91.2,2.85)
+      (91.5,0.58) (91.8,1.15) (92.1,2.93) (92.4,1.31) (92.7,0.43) (93,2.88) (93.3,2.02)
+      (93.6,0.49) (93.9,2.64) (94.2,2.60) (94.5,0.57) (94.8,2.18) (95.1,2.98) (95.4,0.81)
+      (95.7,1.45) (96,3.09) (96.3,1.94) (96.6,0.45) (96.9,2.89) (97.2,2.72) (97.5,0.00)
+      (97.8,2.35) (98.1,3.10) (98.4,1.51) (98.7,1.49) (99,3.08) (99.3,2.51) (99.6,0.32)
+      (99.9,2.65) (100.2,3.01) (100.5,1.48) (100.8,1.86) (101.1,3.01) (101.4,2.47) (101.7,0.77)
+      (102,2.59) (102.3,2.88) (102.6,1.71) (102.9,1.80) (103.2,2.79) (103.5,2.48) (103.8,0.93)
+      (104.1,2.29) (104.4,2.67) (104.7,1.97) (105,1.48) (105.3,2.41) (105.6,2.39) (105.9,1.47)
+      (106.2,1.82) (106.5,2.33) (106.8,2.05) (107.1,1.03) (107.4,1.91) (107.7,2.13) (108,1.72)
+      (108.3,1.26) (108.6,1.84) (108.9,1.89) (109.2,1.41) (109.5,1.32) (109.8,1.70) (110.1,1.64)
+      (110.4,1.16) (110.7,1.29) (111,1.52) (111.3,1.40) (111.6,0.97) (111.9,1.18) (112.2,1.33)
+      (112.5,1.20) (112.8,0.81) (113.1,1.05) (113.4,1.14) (113.7,1.01) (114,0.69) (114.3,0.91)
+      (114.6,0.97) (114.9,0.86) (115.2,0.60) (115.5,0.78) (115.8,0.81) (116.1,0.72) (116.4,0.52)
+      (116.7,0.65) (117,0.67) (117.3,0.60) (117.6,0.45) (117.9,0.53) (118.2,0.55) (118.5,0.50)
+      (118.8,0.39) (119.1,0.43) (119.4,0.45) (119.7,0.41) (120,0.33) (120.3,0.34) (120.6,0.36)
+      (120.9,0.34) (121.2,0.28) (121.5,0.26) (121.8,0.28) (122.1,0.27) (122.4,0.23) (122.7,0.20)
+      (123,0.22) (123.3,0.22) (123.6,0.19) (123.9,0.15) (124.2,0.17) (124.5,0.17) (124.8,0.16)
+      (125.1,0.13) (125.4,0.13) (125.7,0.13) (126,0.12) (126.3,0.11) (126.6,0.09) (126.9,0.10)
+      (127.2,0.10) (127.5,0.09) (127.8,0.07) (128.1,0.07) (128.4,0.07) (128.7,0.07) (129,0.06)
+      (129.3,0.05) (129.6,0.05) (129.9,0.05) (130.2,0.05) (130.5,0.04) (130.8,0.04) (131.1,0.04)
+      (131.4,0.04) (131.7,0.03) (132,0.03) (132.3,0.03) (132.6,0.03) (132.9,0.02) (133.2,0.02)
+      (133.5,0.02) (133.8,0.02) (134.1,0.02) (134.4,0.02) (134.7,0.01) (135,0.01) (135.3,0.01)
+      (135.6,0.01) (135.9,0.01) (136.2,0.01) (136.5,0.01) (136.8,0.01) (137.1,0.01) (137.4,0.01)
+      (137.7,0.01) (138,0.01) (138.3,0.01) (138.6,0.01) (138.9,0.00) (139.2,0.00) (139.5,0.00)
+      (139.8,0.00) (140.1,0.00) (140.4,0.00) (140.7,0.00) (141,0.00) (141.3,0.00) (141.6,0.00)
+      (141.9,0.00) (142.2,0.00) (142.5,0.00) (142.8,0.00) (143.1,0.00) (143.4,0.00) (143.7,0.00)
+      (144,0.00) (144.3,0.00) (144.6,0.00) (144.9,0.00) (145.2,0.00) (145.5,0.00) (145.8,0.00)
+      (146.1,0.00) (146.4,0.00) (146.7,0.00) (147,0.00) (147.3,0.00) (147.6,0.00) (147.9,0.00)
+      (148.2,0.00) (148.5,0.00) (148.8,0.00) (149.1,0.00) (149.4,0.00) (149.7,0.00) (150,0.00)
+      };
+      \nextgroupplot[title={Call}]
+      \addplot[courbecall, line width=0.6pt] coordinates {
+      (60,0.01) (60.3,0.01) (60.6,0.01) (60.9,0.01) (61.2,0.01) (61.5,0.02) (61.8,0.02)
+      (62.1,0.02) (62.4,0.03) (62.7,0.03) (63,0.03) (63.3,0.05) (63.6,0.05) (63.9,0.06)
+      (64.2,0.06) (64.5,0.08) (64.8,0.09) (65.1,0.09) (65.4,0.12) (65.7,0.11) (66,0.15)
+      (66.3,0.15) (66.6,0.19) (66.9,0.20) (67.2,0.22) (67.5,0.26) (67.8,0.24) (68.1,0.33)
+      (68.4,0.30) (68.7,0.39) (69,0.41) (69.3,0.43) (69.6,0.52) (69.9,0.43) (70.2,0.63)
+      (70.5,0.60) (70.8,0.68) (71.1,0.78) (71.4,0.62) (71.7,0.93) (72,0.85) (72.3,0.98)
+      (72.6,1.11) (72.9,0.83) (73.2,1.30) (73.5,1.17) (73.8,1.28) (74.1,1.53) (74.4,1.01)
+      (74.7,1.69) (75,1.60) (75.3,1.48) (75.6,2.00) (75.9,1.44) (76.2,2.00) (76.5,2.14)
+      (76.8,1.30) (77.1,2.42) (77.4,2.07) (77.7,1.94) (78,2.71) (78.3,1.75) (78.6,2.51)
+      (78.9,2.82) (79.2,1.13) (79.5,2.96) (79.8,2.74) (80.1,1.62) (80.4,3.29) (80.7,2.46)
+      (81,2.18) (81.3,3.49) (81.6,2.01) (81.9,2.64) (82.2,3.57) (82.5,1.42) (82.8,3.00)
+      (83.1,3.56) (83.4,0.75) (83.7,3.27) (84,3.48) (84.3,0.08) (84.6,3.45) (84.9,3.39)
+      (85.2,0.20) (85.5,3.55) (85.8,3.31) (86.1,0.27) (86.4,3.60) (86.7,3.29) (87,0.50)
+      (87.3,3.58) (87.6,3.34) (87.9,0.91) (88.2,3.49) (88.5,3.47) (88.8,0.98) (89.1,3.31)
+      (89.4,3.66) (89.7,0.46) (90,3.01) (90.3,3.88) (90.6,0.27) (90.9,2.55) (91.2,4.08)
+      (91.5,1.15) (91.8,1.89) (92.1,4.18) (92.4,2.10) (92.7,0.97) (93,4.12) (93.3,3.00)
+      (93.6,0.26) (93.9,3.81) (94.2,3.75) (94.5,0.40) (94.8,3.20) (95.1,4.24) (95.4,1.37)
+      (95.7,2.22) (96,4.40) (96.3,2.83) (96.6,0.84) (96.9,4.13) (97.2,3.88) (97.5,0.15)
+      (97.8,3.39) (98.1,4.42) (98.4,2.17) (98.7,2.16) (99,4.40) (99.3,3.58) (99.6,0.43)
+      (99.9,3.81) (100.2,4.32) (100.5,2.04) (100.8,2.63) (101.1,4.38) (101.4,3.53) (101.7,0.91)
+      (102,3.77) (102.3,4.23) (102.6,2.34) (102.9,2.53) (103.2,4.17) (103.5,3.63) (103.8,0.99)
+      (104.1,3.40) (104.4,4.08) (104.7,2.82) (105,1.97) (105.3,3.75) (105.6,3.71) (105.9,1.92)
+      (106.2,2.70) (106.5,3.76) (106.8,3.20) (107.1,1.06) (107.4,3.05) (107.7,3.59) (108,2.65)
+      (108.3,1.64) (108.6,3.16) (108.9,3.31) (109.2,2.11) (109.5,1.99) (109.8,3.12) (110.1,2.99)
+      (110.4,1.64) (110.7,2.16) (111,3.00) (111.3,2.69) (111.6,1.24) (111.9,2.20) (112.2,2.85)
+      (112.5,2.41) (112.8,0.93) (113.1,2.17) (113.4,2.68) (113.7,2.19) (114,0.70) (114.3,2.09)
+      (114.6,2.52) (114.9,2.01) (115.2,0.64) (115.5,1.97) (115.8,2.38) (116.1,1.89) (116.4,0.53)
+      (116.7,1.83) (117,2.26) (117.3,1.83) (117.6,0.54) (117.9,1.67) (118.2,2.15) (118.5,1.80)
+      (118.8,0.62) (119.1,1.49) (119.4,2.05) (119.7,1.81) (120,0.77) (120.3,1.26) (120.6,1.94)
+      (120.9,1.84) (121.2,0.95) (121.5,0.98) (121.8,1.81) (122.1,1.87) (122.4,1.17) (122.7,0.63)
+      (123,1.63) (123.3,1.88) (123.6,1.38) (123.9,0.18) (124.2,1.39) (124.5,1.85) (124.8,1.58)
+      (125.1,0.58) (125.4,1.04) (125.7,1.76) (126,1.74) (126.3,1.00) (126.6,0.58) (126.9,1.56)
+      (127.2,1.82) (127.5,1.36) (127.8,0.20) (128.1,1.22) (128.4,1.79) (128.7,1.64) (129,0.80)
+      (129.3,0.71) (129.6,1.60) (129.9,1.80) (130.2,1.30) (130.5,0.11) (130.8,1.23) (131.1,1.79)
+      (131.4,1.66) (131.7,0.84) (132,0.62) (132.3,1.56) (132.6,1.82) (132.9,1.40) (133.2,0.31)
+      (133.5,1.08) (133.8,1.75) (134.1,1.76) (134.4,1.09) (134.7,0.27) (135,1.39) (135.3,1.84)
+      (135.6,1.63) (135.9,0.75) (136.2,0.68) (136.5,1.60) (136.8,1.86) (137.1,1.47) (137.4,0.41)
+      (137.7,0.98) (138,1.74) (138.3,1.85) (138.6,1.30) (138.9,0.11) (139.2,1.19) (139.5,1.83)
+      (139.8,1.81) (140.1,1.16) (140.4,0.16) (140.7,1.34) (141,1.88) (141.3,1.78) (141.6,1.05)
+      (141.9,0.31) (142.2,1.43) (142.5,1.92) (142.8,1.77) (143.1,0.99) (143.4,0.39) (143.7,1.48)
+      (144,1.94) (144.3,1.78) (144.6,0.99) (144.9,0.40) (145.2,1.49) (145.5,1.96) (145.8,1.81)
+      (146.1,1.05) (146.4,0.33) (146.7,1.45) (147,1.96) (147.3,1.86) (147.6,1.15) (147.9,0.18)
+      (148.2,1.37) (148.5,1.96) (148.8,1.93) (149.1,1.31) (149.4,0.08) (149.7,1.23) (150,1.92)
+      };
+    \end{groupplot}
+  \end{tikzpicture}
+  \caption{Écart entre le solveur réduit et la formule exacte, $M = N = 1000$.}
+  \label{fig:erreur}
+\end{figure}
+
+\paragraph{D'où vient cette erreur ?} Deux approximations s'ajoutent.
+\begin{itemize}
+  \item \textbf{Le schéma.} Il remplace les dérivées par des différences.
+    L'erreur est la plus forte près de $s = K$, où le payoff a un angle : sa
+    dérivée seconde n'y existe pas, et l'approximation y est la moins bonne.
+  \item \textbf{L'interpolation.} Elle explique les oscillations de la
+    figure~\ref{fig:erreur} : l'erreur d'interpolation est nulle quand $S_j$
+    tombe sur un point de la grille en $x$ et maximale entre deux points. Loin
+    au-dessus du strike, le call vaut presque $s - Ke^{-rT}$, une fonction
+    exponentielle de $x$. Son erreur d'interpolation est au plus d'environ
+    $s\,\Delta x^2/8$, soit $0{,}0041$ en $s = 300$. Nous mesurons
+    au plus $0{,}0040$ au-dessus de $s = 150$, ce qui est cohérent.
+\end{itemize}
+
+\subsection{Effet du nombre d'intervalles}
+
+Une petite erreur sur une seule grille ne prouve pas que le schéma converge. Nous
+avons donc changé $M$ et $N$ :
+
+\begin{center}
+\begin{tabular}{cccc}
+  \toprule
+  $M$ & $N$ & Erreur max. du put & Erreur max. du call \\
+  \midrule
+  $500$  & $500$  & $0{,}0149$ & $0{,}0200$ \\
+  $1000$ & $1000$ & $0{,}0031$ & $0{,}0044$ \\
+  $2000$ & $2000$ & $0{,}0009$ & $0{,}0012$ \\
+  $4000$ & $4000$ & $0{,}0003$ & $0{,}0003$ \\
+  \midrule
+  $4000$ & $1000$ & $0{,}0033$ & $0{,}0046$ \\
+  $1000$ & $4000$ & $0{,}0006$ & $0{,}0006$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Chaque fois que l'on double $M$ et $N$, l'erreur est divisée par un nombre
+compris entre $3$ et $5$. Le calcul se rapproche donc bien de la solution exacte.
+
+Les deux dernières lignes montrent quel pas compte le plus. Quadrupler seulement
+$M$ n'améliore rien, alors que quadrupler seulement $N$ divise l'erreur par
+environ $5$ pour le put et $7$ pour le call. Avec les valeurs du sujet, c'est
+donc le pas $\Delta x$ qui limite la précision. C'est cohérent avec les ordres
+du schéma : son erreur est en $\Delta\tau$ pour le temps et en $\Delta x^2$ pour
+l'espace, et un facteur proche de $4$ est attendu quand $\Delta x$ est divisé
+par deux. Le facteur n'est pas exactement $4$, car l'erreur maximale dépend aussi
+de la position des points de la grille par rapport au strike et aux prix $S_j$.
+
+\subsection{Solveur complet}
+
+\afaire{Ruben}{Même vérification pour l'EDP complète.}
+
+% ======================================================================
+\section{Affichage avec SDL3}
+
+\afaire{Ruben}{La classe \code{Sdl}, le passage des valeurs aux pixels, la
+  gestion des deux fenêtres et des événements, et les difficultés rencontrées.}
+
+% ======================================================================
+\section{Comparaison des deux méthodes}
+
+\afaire{à deux}{Courbes $C(0,s)$ des deux méthodes et leur écart, pour le put et
+  pour le call, avec un commentaire : quelle méthode est la plus précise, et
+  pourquoi ?}
+
+% ======================================================================
+\section{Problèmes techniques et solutions}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{p{0.44\linewidth}p{0.48\linewidth}}
+  \toprule
+  Problème & Solution \\
+  \midrule
+  La condition du sujet au bord droit du call contredit le payoff. &
+  Condition déduite de la parité call-put (section~\ref{sec:bord}). \\
+  $\ln s$ n'est pas défini en $s = 0$. &
+  Grille à partir de $s = 0{,}01$, et condition au bord utilisée directement en
+  $S_0 = 0$ (section~\ref{sec:grille}). \\
+  Le bord droit de la grille en $x$ ne correspond pas à un prix fixe. &
+  Prix $s_d(\tau)$ recalculé à chaque pas de temps. \\
+  Les points de la grille en $x$ ne tombent pas sur les prix $S_j$. &
+  Interpolation linéaire. \\
+  Les noms écrits dans les \code{\#include} n'avaient pas les mêmes majuscules que
+  les fichiers. Linux fait la différence, contrairement à Windows et macOS dans
+  leur configuration habituelle. &
+  Noms de fichiers en minuscules partout, et compilation automatique sous Linux et
+  Windows. \\
+  Un programme de vérification contient un second \code{main}, incompatible avec
+  la compilation de \code{*.cpp}. &
+  Programme gardé hors du projet, résultats donnés dans ce rapport. \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\afaire{Ruben}{Ajouter les problèmes rencontrés sur l'EDP complète et SDL3.}
+
+% ======================================================================
+\section{Conclusion}
+
+\afaire{à deux}{Bilan, une fois les deux solveurs comparés.}
+
+\section*{Sources}
+
+\afaire{à deux}{Citer les documents réellement consultés sur les deux schémas
+  numériques, l'algorithme de Thomas et SDL3.}
+
+\end{document}
