@@ -635,8 +635,10 @@ En $S_0 = 0$, le logarithme n'existe pas : on utilise directement la condition a
 bord gauche, qui est connue.
 
 \paragraph{Pourquoi une interpolation linéaire ?} Son erreur est de l'ordre de
-$\Delta x^2$, comme celle du schéma en $x$. Une formule plus compliquée
-améliorerait l'interpolation sans supprimer l'erreur du schéma.
+$\Delta x^2$, comme celle du schéma en $x$, et elle ne demande que deux points.
+C'est le choix le plus simple, mais pas le plus précis : la
+section~\ref{sec:verif} montre que l'interpolation domine l'erreur, et la
+section~\ref{sec:piste} donne une meilleure formule.
 
 % ======================================================================
 \section{Vérification avec la formule exacte}
@@ -788,19 +790,54 @@ toutes deux en $s = 98{,}1$, près du strike.
   \label{fig:erreur}
 \end{figure}
 
-\paragraph{D'où vient cette erreur ?} Deux approximations s'ajoutent.
+\paragraph{D'où vient cette erreur ?} Deux approximations s'ajoutent. Nous les
+avons mesurées séparément :
 \begin{itemize}
-  \item \textbf{Le schéma.} Il remplace les dérivées par des différences.
-    L'erreur est la plus forte près de $s = K$, où le payoff a un angle : sa
-    dérivée seconde n'y existe pas, et l'approximation y est la moins bonne.
-  \item \textbf{L'interpolation.} Elle explique les oscillations de la
-    figure~\ref{fig:erreur} : l'erreur d'interpolation est nulle quand $S_j$
-    tombe sur un point de la grille en $x$ et maximale entre deux points. Loin
-    au-dessus du strike, le call vaut presque $s - Ke^{-rT}$, une fonction
-    exponentielle de $x$. Son erreur d'interpolation est au plus d'environ
-    $s\,\Delta x^2/8$, soit $0{,}0041$ en $s = 300$. Nous mesurons
-    au plus $0{,}0040$ au-dessus de $s = 150$, ce qui est cohérent.
+  \item \textbf{le schéma seul} : on compare le résultat à la formule exacte aux
+    points de la grille en $x$, donc avant toute interpolation ;
+  \item \textbf{l'interpolation seule} : on part des valeurs exactes en ces mêmes
+    points, puis on interpole aux prix $S_j$.
 \end{itemize}
+
+\begin{center}
+\begin{tabular}{lcc}
+  \toprule
+  Erreur maximale & Put & Call \\
+  \midrule
+  Schéma seul & $0{,}0014$ & $0{,}0014$ \\
+  Interpolation seule & $0{,}0043$ & $0{,}0056$ \\
+  Les deux ensemble & $0{,}0031$ & $0{,}0044$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+C'est donc l'interpolation qui domine. L'erreur totale est plus petite que celle
+de l'interpolation seule, car les deux erreurs sont de signes opposés vers
+$s = 92$, où elles sont les plus grandes, et se compensent en partie.
+
+\paragraph{Pourquoi l'interpolation est-elle moins bonne près du strike ?}
+Interpoler revient à remplacer la courbe par une droite entre deux points. Plus
+la courbe est courbée, plus on se trompe. L'erreur est au plus d'environ
+\begin{equation}
+  \frac{\Delta x^2}{8}\left|\ddd{C}{x}\right|,
+  \qquad\text{avec}\qquad
+  \ddd{C}{x} = s\,\dd{C}{s} + s^2\,\ddd{C}{s}.
+  \label{eq:interpolation}
+\end{equation}
+\begin{itemize}
+  \item \textbf{Près du strike}, le terme $s^2\,\partial^2 C/\partial s^2$ est le
+    plus grand. Pour le call en $s = 98$, il vaut environ $273$, et l'autre
+    environ $79$. La formule donne $0{,}0048$. Pour le put,
+    $\partial C/\partial s$ est négatif : les deux termes se compensent un peu, ce
+    qui explique son erreur plus faible.
+  \item \textbf{Loin au-dessus du strike}, le call vaut presque $s - Ke^{-rT}$,
+    qui est une droite en $s$, mais une exponentielle en $x$. Il reste
+    $s\,\Delta x^2/8$, soit $0{,}0041$ en $s = 300$. Nous mesurons au plus
+    $0{,}0040$ au-dessus de $s = 150$, ce qui est cohérent.
+\end{itemize}
+Les oscillations de la figure~\ref{fig:erreur} viennent aussi de l'interpolation :
+son erreur est nulle quand $S_j$ tombe sur un point de la grille en $x$, et
+maximale entre deux points.
 
 \subsection{Effet du nombre d'intervalles}
 
@@ -830,8 +867,9 @@ Les deux dernières lignes montrent quel pas compte le plus. Quadrupler seulemen
 $M$ n'améliore rien, alors que quadrupler seulement $N$ divise l'erreur par
 environ $5$ pour le put et $7$ pour le call. Avec les valeurs du sujet, c'est
 donc le pas $\Delta x$ qui limite la précision. C'est cohérent avec les ordres
-du schéma : son erreur est en $\Delta\tau$ pour le temps et en $\Delta x^2$ pour
-l'espace, et un facteur proche de $4$ est attendu quand $\Delta x$ est divisé
+du schéma et de l'interpolation : l'erreur du schéma est en $\Delta\tau$ pour le
+temps et en $\Delta x^2$ pour l'espace, celle de l'interpolation est en
+$\Delta x^2$, et un facteur proche de $4$ est attendu quand $\Delta x$ est divisé
 par deux. Le facteur n'est pas exactement $4$, car l'erreur maximale dépend aussi
 de la position des points de la grille par rapport au strike et aux prix $S_j$.
 
@@ -1189,37 +1227,55 @@ tableau suivant donne les erreurs maximales sur les prix $S_j$ de la grille :
 \subsection{Quelle méthode est la plus précise ?}
 
 C'est l'EDP complète, d'un facteur $8$ environ pour le put et $11$ pour le call.
-L'écart entre les deux méthodes est donc surtout l'erreur de l'EDP réduite. Elle
-a deux causes, qui n'agissent pas au même endroit.
+L'écart entre les deux méthodes est donc surtout l'erreur de l'EDP réduite, et
+cette erreur vient principalement de l'interpolation (section~\ref{sec:verif}).
+L'EDP complète n'en a pas besoin : elle donne directement les prix aux points
+$S_j$.
 
-\paragraph{Près du strike : la grille en $x$ est moins serrée.} C'est là que
-l'écart est maximal, en $s = 98{,}1$. Autour de $s = 100$, deux points voisins de
-la grille en $x$ sont séparés d'environ $100\,\Delta x \approx 1{,}04$ en prix,
-contre $0{,}3$ pour la grille de l'EDP complète. Le changement de variables rend
-l'équation plus simple, mais il place beaucoup de points près de $0$, où le prix
-est presque une droite, et peu près du strike, où il est le plus courbé.
+\paragraph{Près du strike.} C'est là que l'écart est maximal, en $s = 98{,}1$, car
+la courbe du prix y est la plus courbée. De plus, la grille en $x$ y est peu
+serrée : autour de $s = 100$, deux points voisins sont séparés d'environ
+$100\,\Delta x \approx 1{,}04$ en prix, contre $0{,}3$ pour la grille de l'EDP
+complète. Le changement de variables rend l'équation plus simple, mais il place
+beaucoup de points près de $0$, où le prix est presque une droite, et peu près du
+strike, où il en faudrait le plus.
 
-\paragraph{Loin du strike : l'interpolation.} L'EDP complète donne directement
-les prix aux points $S_j$, alors que l'EDP réduite demande une interpolation. Là
-où le prix de l'option est presque une droite en $s$, il est une exponentielle
-en $x$, et l'erreur d'interpolation est d'environ $s\,\Delta x^2/8$ au plus. Elle
-augmente avec $s$. C'est pourquoi l'écart du call monte à droite, jusqu'à
-$0{,}0040$. Pour le put, la même montée se voit à gauche, jusqu'à $0{,}0008$ vers
-$s = 60$, puis l'écart s'annule à droite, où le put ne vaut presque plus rien.
-L'écart oscille, car l'erreur d'interpolation s'annule chaque fois que $S_j$ tombe
-sur un point de la grille en $x$.
+\paragraph{Loin du strike.} Là où le prix est presque une droite en $s$, l'erreur
+d'interpolation est d'environ $s\,\Delta x^2/8$ au plus et augmente avec $s$.
+C'est pourquoi l'écart du call monte à droite, jusqu'à $0{,}0040$. Pour le put, la
+même montée se voit à gauche, jusqu'à $0{,}0008$ vers $s = 60$, puis l'écart
+s'annule à droite, où le put ne vaut presque plus rien.
 
 \subsection{Une piste d'amélioration}
+\label{sec:piste}
 
-On pourrait garder les mêmes points, mais calculer le poids $w$ de
-l'interpolation avec les prix $s$ au lieu des positions $x$. Une droite en $s$
-serait alors reproduite exactement. Nous avons fait l'essai, sans le garder dans
-le programme. Pour $s \ge 150$, l'écart maximal du call passe de $0{,}0040$ à
-$0{,}00001$. Près du strike, en revanche, il passe seulement de $0{,}0047$ à
-$0{,}0037$ pour le call, et de $0{,}0034$ à $0{,}0037$ pour le put : l'erreur y
-vient surtout du schéma. Pour réduire
-aussi cette erreur, il faut une grille plus fine : avec $M = N = 2000$, l'écart
-maximal descend à $0{,}0010$ pour le put et $0{,}0013$ pour le call.
+Puisque l'interpolation domine, c'est elle qu'il faut améliorer en premier. Nous
+avons essayé deux autres formules, sans les garder dans le programme :
+
+\begin{center}
+\begin{tabular}{lcc}
+  \toprule
+  Erreur maximale face à la formule exacte & Put & Call \\
+  \midrule
+  Interpolation linéaire en $x$ (programme actuel) & $0{,}0031$ & $0{,}0044$ \\
+  Interpolation linéaire en $s$ & $0{,}0034$ & $0{,}0034$ \\
+  Interpolation cubique en $x$ & $0{,}0014$ & $0{,}0014$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Interpoler selon $s$.} On garde les mêmes points, mais on calcule le
+poids $w$ avec les prix au lieu des positions $x$. Une droite en $s$ est alors
+reproduite exactement, ce qui supprime le terme $s\,\partial C/\partial s$
+de~\eqref{eq:interpolation}. L'écart entre les deux méthodes ne monte plus loin du
+strike : pour $s \ge 150$, celui du call passe de $0{,}0040$ à $0{,}00001$. Mais le
+terme $s^2\,\partial^2 C/\partial s^2$ reste, et avec lui le pic près du strike.
+
+\paragraph{Interpoler avec un polynôme de degré 3.} On utilise quatre points
+voisins au lieu de deux, ce qui suit la courbure. L'erreur d'interpolation devient
+négligeable, environ $0{,}00001$, et il ne reste que l'erreur du schéma,
+$0{,}0014$. C'est la meilleure piste. Pour descendre encore, il faudrait une
+grille plus fine.
 
 \subsection{Ce que cet accord ne prouve pas}
 
