@@ -10,6 +10,7 @@
 \usepackage{array}
 \usepackage{booktabs}
 \usepackage{xcolor}
+\usepackage{float}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.16}
 \usepgfplotslibrary{groupplots}
@@ -138,7 +139,7 @@ dépendent que de la classe abstraite \code{Option}, jamais de \code{Put} ni de
 \code{Call}. La classe \code{Sdl} ne dépend d'aucune autre : elle reçoit
 seulement des tableaux de nombres. C'est \code{main} qui relie le tout.
 
-\begin{figure}[p]
+\begin{figure}[H]
   \centering
   \begin{tikzpicture}[
     every node/.style={inner sep=0pt, font=\fontsize{7.5}{8.8}\selectfont\ttfamily},
@@ -155,24 +156,24 @@ seulement des tableaux de nombres. C'est \code{main} qui relie le tout.
        \textit{+ conditionDroite(t, T, r, K, L : double) : double} \\
        + \~{}Option()}};
 
-    \node[anchor=north] (put) at (-4.15,-3.55) {\classe{Put}
+    \node[anchor=north] (put) at (-4.15,-3.2) {\classe{Put}
       {\normalfont\textit{(aucun attribut)}}
       {+ payoff(S, K : double) : double \\
        + conditionGauche(t, T, r, K : double) : double \\
        + conditionDroite(t, T, r, K, L : double) : double}};
-    \node[anchor=north] (call) at (4.15,-3.55) {\classe{Call}
+    \node[anchor=north] (call) at (4.15,-3.2) {\classe{Call}
       {\normalfont\textit{(aucun attribut)}}
       {+ payoff(S, K : double) : double \\
        + conditionGauche(t, T, r, K : double) : double \\
        + conditionDroite(t, T, r, K, L : double) : double}};
 
-    \node[anchor=north] (complet) at (-4.15,-6.55) {\classe{SolveurComplet}
+    \node[anchor=north] (complet) at (-4.15,-5.75) {\classe{SolveurComplet}
       {- T\_ : double \\ - r\_ : double \\ - sigma\_ : double \\
        - K\_ : double \\ - L\_ : double \\ - M\_ : int \\ - N\_ : int}
       {+ SolveurComplet(T, r, sigma, K, L : double, \\
        \hspace*{1.5em}M, N : int) \\
        + resoudre(option : const Option\&) : vector<double>}};
-    \node[anchor=north] (reduit) at (4.15,-6.55) {\classe{SolveurReduit}
+    \node[anchor=north] (reduit) at (4.15,-5.75) {\classe{SolveurReduit}
       {- T\_ : double \\ - r\_ : double \\ - sigma\_ : double \\
        - K\_ : double \\ - L\_ : double \\ - M\_ : int \\ - N\_ : int \\
        - a\_ : double \\ - xMin\_ : double \\ - xMax\_ : double \\
@@ -190,12 +191,12 @@ seulement des tableaux de nombres. C'est \code{main} qui relie le tout.
       {\code{initialiserValeursTerminales}, \code{construireSysteme},
        \code{calculerLigne}}};
 
-    \node[note, anchor=north] (tridiagonal) at (0,-14.2)
+    \node[note, anchor=north] (tridiagonal) at (0,-12.9)
       {\fichier{Fonction de \code{tridiagonal.h}}
       {\code{resoudreTridiagonal(sousDiag, diag, surDiag, second~:
        const vector<double>\&)~: vector<double>}}};
 
-    \node[anchor=north] (sdl) at (-4.15,-16.6) {\classe{Sdl}
+    \node[anchor=north] (sdl) at (-4.15,-15) {\classe{Sdl}
       {\normalfont\textit{(aucun attribut)}}
       {+ afficherOption(prix, complet, reduit : \\
        \hspace*{1.5em}const vector<double>\&, \\
@@ -204,7 +205,7 @@ seulement des tableaux de nombres. C'est \code{main} qui relie le tout.
       {\fichier{Fonctions de \code{main.cpp}}
       {\code{main}, et les tests : \code{verifier}, \code{testerOptions},
        \code{testerTridiagonal}, \code{testerSolveur}}};
-    \node[note, anchor=north] (sdlinterne) at (4.15,-16.6)
+    \node[note, anchor=north] (sdlinterne) at (4.15,-15)
       {\fichier{Fonctions internes à \code{sdl.cpp}}
       {Coordonnées et graduations : \code{convertirX}, \code{convertirY},
        \code{calculerPas}, \code{calculerGraduations}, \code{formaterValeur} \\[2pt]
@@ -219,9 +220,9 @@ seulement des tableaux de nombres. C'est \code{main} qui relie le tout.
     \draw[herite] (put.north) -- ++(0,0.5) -| ([xshift=-2.5cm]option.south);
     \draw[herite] (call.north) -- ++(0,0.5) -| ([xshift=2.5cm]option.south);
     \draw[dashed] ([yshift=-1cm]complet.north east) -- ([yshift=-1cm]reduit.north west);
-    \draw[utilise] (0,-7.55) -- node[texte, pos=0.88] {utilise} (option.south);
+    \draw[utilise] (0,-6.75) -- node[texte, pos=0.88] {utilise} (option.south);
     \draw[dashed] ([yshift=-2cm]complet.north east) -- ([yshift=-2cm]reduit.north west);
-    \draw[utilise] (0,-8.55) -- node[texte, pos=0.85] {utilise} (tridiagonal.north);
+    \draw[utilise] (0,-7.75) -- node[texte, pos=0.85] {utilise} (tridiagonal.north);
   \end{tikzpicture}
   \caption{Diagramme UML. Flèche à triangle : héritage. Flèche en pointillés :
     dépendance. Signe $+$ : public. Signe $-$ : privé. Italique dans
