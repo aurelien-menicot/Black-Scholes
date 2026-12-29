@@ -7,6 +7,10 @@
 #include "solveur_complet.h"
 #include "solveur_reduit.h"
 
+/**
+ * @brief Calcule et affiche les prix du put et du call avec les deux méthodes.
+ * @return 0 si le programme se termine normalement.
+ */
 int main() {
     // Paramètres donnés dans le sujet.
     double T = 1.0;
