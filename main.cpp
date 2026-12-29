@@ -12,7 +12,7 @@
 #include "tridiagonal.h"
 
 /**
- * @brief Compare une valeur obtenue à la valeur attendue et affiche OK ou ÉCHEC.
+ * @brief Compare une valeur obtenue à la valeur attendue et affiche OK ou KO.
  * @param nom Description du test.
  * @param obtenu Valeur renvoyée par le programme.
  * @param attendu Valeur calculée à la main.
@@ -20,7 +20,7 @@
  */
 void verifier(const std::string& nom, double obtenu, double attendu, double tolerance = 1e-6) {
     bool correct = std::abs(obtenu - attendu) <= tolerance;
-    std::cout << (correct ? "OK    " : "ÉCHEC ") << nom << " : obtenu " << obtenu
+    std::cout << (correct ? "OK " : "KO ") << nom << " : obtenu " << obtenu
               << ", attendu " << attendu << std::endl;
 }
 
