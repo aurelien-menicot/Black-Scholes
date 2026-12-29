@@ -3,12 +3,7 @@
 #include <cstddef> // Pour std::size_t : type des tailles et des indices
 #include <stdexcept> // Pour std::invalid_argument : erreur si les tailles sont incompatibles
 
-std::vector<double> resoudreTridiagonal(
-    const std::vector<double>& sousDiag,
-    const std::vector<double>& diag,
-    const std::vector<double>& surDiag,
-    const std::vector<double>& second
-) {
+std::vector<double> resoudreTridiagonal(const std::vector<double>& sousDiag,const std::vector<double>& diag,const std::vector<double>& surDiag,const std::vector<double>& second) {
     const std::size_t n = diag.size();
 
     if (n == 0 || sousDiag.size() != n || surDiag.size() != n || second.size() != n) {
@@ -21,7 +16,7 @@ std::vector<double> resoudreTridiagonal(
 
     // Descente : on élimine x_{i-1} de la ligne i, puis on divise par le pivot
     // Le coefficient surDiag[0] n'est utile que s'il y a au moins deux inconnues, nous l'ignorons dans le cas contraire
-    if (n > 1) {//condition qui est optionnelle puisqu'on teste déjà si n==0
+    if (n > 1) {
         c[0] = surDiag[0] / diag[0];
     }
 
