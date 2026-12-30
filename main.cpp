@@ -237,7 +237,7 @@ bool testerValeursTheoriques(
     double pasPrix = L / N;
     std::size_t indice = std::size_t (std::round(K / pasPrix));
     double S = prix[indice];
-    double tolerance = 0.2;
+    double tolerance = 0.01;
     bool succes = true;
 
     succes = verifier( "complet, put comparé à Black-Scholes",putComplet[indice],putTheorique(S),tolerance) && succes;

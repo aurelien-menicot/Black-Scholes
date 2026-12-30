@@ -288,10 +288,10 @@ supérieure à l'erreur attendue.
 \paragraph{Limite de ces tests.} La parité ne porte que sur la différence entre
 le call et le put : une même erreur sur les deux passerait inaperçue. C'est
 pourquoi nous comparons aussi les prix à la formule exacte, au point de la grille
-le plus proche du strike. La tolérance y est de $0{,}2$, bien plus que les erreurs
-mesurées, qui sont inférieures à $0{,}004$ : ce test repère une erreur grossière,
-mais ne mesure pas la précision. C'est l'objet de la section~\ref{sec:verif}, qui
-compare tous les prix de la grille.
+le plus proche du strike, là où les erreurs sont presque les plus grandes. La
+tolérance y est de $0{,}01$, alors que les erreurs mesurées en ce point sont
+inférieures à $0{,}004$. Ce test ne porte que sur un seul prix : la
+section~\ref{sec:verif} compare tous les prix de la grille.
 
 % ======================================================================
 \section{La condition au bord droit du call}
