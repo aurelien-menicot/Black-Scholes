@@ -469,13 +469,23 @@ ligne $n+1$ et ajoute les contributions des bords de la ligne $n$.
 \code{resoudreTridiagonal}, puis recopie la solution dans les points intérieurs de
 la ligne $n$.
 
-\subsection{Commentaire sur le choix du schéma}
+\subsection{Intérêt du schéma}
 
-Dans Crank--Nicolson, on fait la moyenne des calculs spatiaux aux deux dates qui
+Le sujet impose le schéma de Crank--Nicolson pour l'EDP complète. Dans
+Crank--Nicolson, on fait la moyenne des calculs spatiaux aux deux dates qui
 encadrent le pas de temps. Dans le schéma implicite réduit, on utilise seulement la
-nouvelle date. Pour chaque pas, notre méthode complète donne un système
-tridiagonal, que l'on résout avec Thomas. Ses coefficients changent selon le prix
-$S_j$.
+nouvelle date. Cette moyenne a deux intérêts :
+\begin{itemize}
+  \item \textbf{la stabilité} : un schéma explicite, qui n'utilise que la date déjà
+    connue, devient instable si le pas de temps est trop grand par rapport au pas en
+    prix. Crank--Nicolson n'impose pas cette limite, comme le schéma implicite ;
+  \item \textbf{la précision en temps} : pour une solution assez régulière, l'erreur
+    est en $\delta t^2$, contre $\delta t$ pour les schémas explicite et implicite.
+    Diviser le pas de temps par $2$ divise donc cette erreur par environ $4$, au lieu
+    de $2$.
+\end{itemize}
+En contrepartie, chaque pas demande de résoudre un système tridiagonal, ce que l'on
+fait avec Thomas. Ses coefficients changent selon le prix $S_j$.
 
 \subsection{Bords et contrôle du résultat}
 
