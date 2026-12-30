@@ -78,9 +78,11 @@ où $r$ est le taux d'intérêt et $\sigma$ la volatilité de l'action. On conna
 le prix à l'échéance, appelé \emph{payoff} : $\max(0, K-s)$ pour un put et
 $\max(0, s-K)$ pour un call. On cherche le prix aujourd'hui, $C(0,s)$.
 
-Nous calculons ce prix de deux façons : en discrétisant directement
-l'équation~\eqref{eq:complete}, puis en la ramenant d'abord à une équation plus
-simple, l'EDP réduite. Les paramètres sont ceux du sujet :
+Nous calculons le prix de deux façons. Dans la première, nous discrétisons
+directement l'équation de Black--Scholes. Dans la seconde, nous effectuons
+d'abord un changement de variables pour obtenir une équation plus simple, appelée
+EDP réduite, puis nous discrétisons cette équation. Les paramètres sont ceux du
+sujet :
 \[
   T = 1, \quad r = 0{,}1, \quad \sigma = 0{,}1, \quad K = 100, \quad L = 300,
   \quad M = N = 1000,
@@ -111,6 +113,9 @@ point.
 \end{tabular}
 \end{center}
 
+\paragraph{Questions de conception.} Nous avons choisi l'organisation du code en
+répondant à quelques questions.
+
 \paragraph{Pourquoi une classe abstraite \code{Option} ?}
 Un put et un call vérifient la même équation. Seuls changent le payoff et les
 valeurs aux bords. Ces trois informations sont donc des méthodes virtuelles
@@ -136,10 +141,10 @@ elle n'a aucune donnée à conserver entre deux appels.
 
 La figure~\ref{fig:uml} présente toutes les classes. Les deux solveurs ne
 dépendent que de la classe abstraite \code{Option}, jamais de \code{Put} ni de
-\code{Call}. La classe \code{Sdl} ne dépend d'aucune autre : elle reçoit
-seulement des tableaux de nombres. C'est la fonction \code{main} qui relie le
-tout : elle crée le put, le call et les deux solveurs, puis transmet les prix
-calculés à \code{Sdl}.
+\code{Call}. La classe \code{Sdl} ne dépend d'aucune autre classe du projet : elle
+reçoit seulement des tableaux de nombres et utilise la bibliothèque SDL3. C'est la
+fonction \code{main} qui relie le tout : elle crée le put, le call et les deux
+solveurs, puis transmet les prix calculés à \code{Sdl}.
 
 Les fonctions internes aux fichiers \code{.cpp} ne sont pas représentées. Les
 fonctions de test de \code{main.cpp} ne le sont pas non plus : elles sont
@@ -160,7 +165,7 @@ décrites dans la section~\ref{sec:tests}.
       {\textit{+ payoff(S, K : double) : double} \\
        \textit{+ conditionGauche(t, T, r, K : double) : double} \\
        \textit{+ conditionDroite(t, T, r, K, L : double) : double} \\
-       + \~{}Option()}};
+       + virtual \~{}Option()}};
 
     \node[anchor=north] (put) at (-4,-3.2) {\classe{Put}
       {\normalfont\textit{(aucun attribut)}}
@@ -232,16 +237,18 @@ décrites dans la section~\ref{sec:tests}.
 
 À chaque envoi sur \code{main} et à chaque \emph{pull request}, GitHub compile
 le projet sous Linux et sous Windows (avec MinGW), avec la commande exacte du
-sujet. Un projet qui ne compile pas vaut zéro : nous voulions le savoir tout de
-suite, et sur un autre ordinateur que les nôtres. Cette vérification porte sur
-la compilation, pas sur l'exactitude des résultats : c'est le rôle des tests.
+sujet. GitHub vérifie ainsi que le projet compile sur ces deux systèmes. Cette
+vérification ne dit pas si les prix calculés sont justes ; c'est le rôle des tests
+numériques.
 
 \subsection{Tests au lancement du programme}
 \label{sec:tests}
 
-Avant d'ouvrir les fenêtres, \code{main.cpp} effectue 31 tests. Chacun compare
+Avant d'ouvrir les fenêtres, \code{main.cpp} effectue 42 tests. Chacun compare
 une valeur obtenue à une valeur attendue et affiche \code{OK} ou \code{KO}. Les
-valeurs attendues sont calculées à la main, et non par le programme lui-même.
+valeurs attendues sont calculées à la main, sauf pour la comparaison à la formule
+exacte. Si un test échoue, le programme s'arrête avec le code de retour $1$, sans
+ouvrir les fenêtres.
 
 \begin{center}
 \begin{tabular}{>{\raggedright}p{0.48\linewidth}cl}
@@ -254,8 +261,13 @@ valeurs attendues sont calculées à la main, et non par le programme lui-même.
   call en $S = L$, $t = 0$ : $209{,}516$ \\
   \code{resoudreTridiagonal} sur un système de 3 équations & 3 &
   solution $(1, 2, 3)$ \\
-  Chaque solveur : taille des résultats, valeurs aux bords et parité call-put &
-  $2 \times 7$ & put en $S = 0$ : $90{,}483742$ \\
+  \code{resoudreTridiagonal} sur une seule équation & 1 & solution $3$ \\
+  Exceptions : tailles incorrectes, $N = 1$ ou $M = 0$ & 4 &
+  \code{invalid\_argument} \\
+  Chaque solveur : taille des résultats, valeurs aux bords, valeurs finies et
+  parité call-put & $2 \times 8$ & put en $S = 0$ : $90{,}483742$ \\
+  Chaque solveur : put et call comparés à la formule exacte en $S = 99{,}9$ &
+  $2 \times 2$ & call : $10{,}223$ \\
   \bottomrule
 \end{tabular}
 \end{center}
@@ -265,8 +277,8 @@ $\text{Call} - \text{Put} = S - Ke^{-rT}$ (section~\ref{sec:bord}) doit être
 vraie pour tous les prix de la grille. Elle vérifie donc aussi l'intérieur de la
 grille, et pas seulement les bords. On teste le plus grand écart à cette égalité.
 
-\paragraph{Pourquoi deux tolérances ?} Elle est de $10^{-6}$ pour le solveur
-complet, dont l'écart mesuré est de $2 \times 10^{-7}$. Elle est de $0{,}01$ pour
+\paragraph{Pourquoi deux tolérances pour la parité ?} Elle est de $10^{-6}$ pour le solveur
+complet, dont l'écart mesuré est inférieur à $10^{-8}$. Elle est de $0{,}01$ pour
 le solveur réduit, dont l'écart mesuré est de $0{,}0040$. Cet écart n'est pas une
 erreur de programmation : il vient de l'interpolation linéaire en $x$, dont
 l'erreur atteint environ $L\,\Delta x^2/8 \approx 0{,}0041$ en $s = L$
@@ -275,7 +287,11 @@ supérieure à l'erreur attendue.
 
 \paragraph{Limite de ces tests.} La parité ne porte que sur la différence entre
 le call et le put : une même erreur sur les deux passerait inaperçue. C'est
-pourquoi nous comparons aussi les prix à la formule exacte.
+pourquoi nous comparons aussi les prix à la formule exacte, au point de la grille
+le plus proche du strike. La tolérance y est de $0{,}2$, bien plus que les erreurs
+mesurées, qui sont inférieures à $0{,}004$ : ce test repère une erreur grossière,
+mais ne mesure pas la précision. C'est l'objet de la section~\ref{sec:verif}, qui
+compare tous les prix de la grille.
 
 % ======================================================================
 \section{La condition au bord droit du call}
@@ -367,7 +383,7 @@ ligne devient $x_i + c'_i\,x_{i+1} = d'_i$, avec
 $x_{n-1} = d'_{n-1}$. On en déduit les autres inconnues de bas en haut :
 $x_i = d'_i - c'_i\,x_{i+1}$.
 
-\subsection{Pourquoi il n'y a pas de division par zéro}
+\subsection{Condition sur les pivots}
 
 L'algorithme n'échange pas de lignes, donc un pivot $p_i$ nul le bloquerait.
 Pour le schéma implicite de la section~\ref{sec:schema}, $a_i = c_i = -\lambda$
@@ -379,9 +395,12 @@ $|c'_i| < 1$ :
     $p_i = 1 + 2\lambda + \lambda c'_{i-1} > 1 + \lambda$, donc
     $|c'_i| = \dfrac{\lambda}{p_i} < 1$.
 \end{itemize}
-Tous les pivots sont donc supérieurs à $1$. Plus généralement, il suffit que
-la diagonale soit strictement dominante, c'est-à-dire
-$|b_i| > |a_i| + |c_i|$ sur chaque ligne.
+Tous les pivots du système implicite décrit dans la section~\ref{sec:schema} sont
+donc supérieurs à $1$. Plus généralement, la dominance diagonale stricte
+$|b_i| > |a_i| + |c_i|$ est une condition suffisante pour que l'élimination sans
+échange de lignes ne rencontre pas de pivot nul. La fonction du projet vérifie les
+tailles des vecteurs, mais ne teste pas elle-même les pivots : la propriété doit
+être assurée par les systèmes qu'on lui transmet.
 
 \subsection{Réalisation}
 
@@ -391,12 +410,89 @@ première case de la sous-diagonale et la dernière de la sur-diagonale ne serve
 pas. Si les tailles diffèrent, la fonction lève une exception
 \code{std::invalid\_argument} plutôt que de lire en dehors d'un vecteur.
 
+Dans l'implémentation, ces vecteurs s'appellent exactement \code{sousDiag},
+\code{diag}, \code{surDiag} et \code{second}. Pendant la descente, \code{c[i]}
+stocke le coefficient modifié de $x_{i+1}$, et \code{x[i]} stocke le second membre
+modifié. Le premier pivot est \code{diag[0]} ; pour $i \ge 1$, le code calcule
+\code{pivot = diag[i] - sousDiag[i] * c[i - 1]}. Puis il met à jour
+\code{c[i] = surDiag[i] / pivot} et
+\code{x[i] = (second[i] - sousDiag[i] * x[i - 1]) / pivot}. À la remontée, la
+dernière valeur \code{x[n-1]} a déjà été obtenue par la descente ; on remplace
+ensuite chaque valeur précédente par \code{x[i - 1] -= c[i - 1] * x[i]}. Il ne
+s'agit pas de connaître la dernière inconnue avant de commencer : elle est isolée
+après l'élimination vers l'avant.
+
 % ======================================================================
 \section{EDP complète : schéma de Crank-Nicolson}
 
-\afaire{Ruben}{Le schéma de Crank-Nicolson et son choix, les coefficients du
-  système tridiagonal, la vérification de la diagonale dominante, les conditions
-  aux bords, les difficultés rencontrées et la vérification du résultat.}
+\subsection{Du schéma à un système tridiagonal}
+
+À l'échéance $t = T$, le payoff est connu. Le solveur remonte donc le temps :
+$n = M$ désigne $T$, et les lignes $n = M-1, \dots, 0$ sont calculées dans cet
+ordre. Ce choix explique pourquoi la ligne de gauche est inconnue dans le schéma
+ci-dessous : elle correspond à une date plus ancienne, que l'on cherche.
+
+Pour un point intérieur $S_j = j\,\Delta S$, on approche les dérivées en prix par
+des différences centrées, cf.\ source~\cite{alphahedge}. En posant
+\[
+  D_j = \frac{\sigma^2 S_j^2}{2}, \qquad
+  \alpha_j = \frac{D_j}{(\Delta S)^2} - \frac{rS_j}{2\Delta S}, \qquad
+  \beta_j = -\frac{2D_j}{(\Delta S)^2} - r, \qquad
+  \gamma_j = \frac{D_j}{(\Delta S)^2} + \frac{rS_j}{2\Delta S},
+\]
+l'opérateur spatial vaut $\alpha_j C_{j-1} + \beta_j C_j + \gamma_j C_{j+1}$.
+Crank--Nicolson prend la moyenne de cet opérateur aux deux dates voisines. Avec
+$\delta t = T/M$, cela donne
+\begin{equation}
+  C_j^n - \frac{\delta t}{2}\left(\alpha_j C_{j-1}^n + \beta_j C_j^n
+    + \gamma_j C_{j+1}^n\right)
+  = C_j^{n+1} + \frac{\delta t}{2}\left(\alpha_j C_{j-1}^{n+1}
+    + \beta_j C_j^{n+1} + \gamma_j C_{j+1}^{n+1}\right).
+  \label{eq:cranknicolson}
+\end{equation}
+La ligne $n+1$ est déjà calculée. Les valeurs de la ligne $n$ sont inconnues, donc
+elles se trouvent à gauche du système. On peut imaginer chaque point intérieur
+comme un domino relié à ses deux voisins : on doit calculer toute la ligne
+ensemble. Aux extrémités, les valeurs sont déjà données par les conditions aux
+bords. Leurs contributions sont donc ajoutées au second membre.
+
+\subsection{Correspondance avec le code}
+
+Dans \code{construireSysteme}, \code{k} numérote les inconnues du système de $0$ à
+$N-2$, tandis que \code{j = k + 1} les numérote dans la grille des prix de $1$ à
+$N-1$. Cette translation est nécessaire car les prix $j = 0$ et $j = N$ sont des
+bords connus. Pour chaque ligne, le code calcule les coefficients
+$\alpha_j, \beta_j, \gamma_j$, puis remplit \code{diag}, \code{sousDiag} et
+\code{surDiag}. Le second membre \code{second} utilise les valeurs connues de la
+ligne $n+1$ et ajoute les contributions des bords de la ligne $n$.
+\code{calculerLigne} transmet ensuite ces quatre vecteurs à
+\code{resoudreTridiagonal}, puis recopie la solution dans les points intérieurs de
+la ligne $n$.
+
+\subsection{Commentaire sur le choix du schéma}
+
+Dans Crank--Nicolson, on fait la moyenne des calculs spatiaux aux deux dates qui
+encadrent le pas de temps. Dans le schéma implicite réduit, on utilise seulement la
+nouvelle date. Pour chaque pas, notre méthode complète donne un système
+tridiagonal, que l'on résout avec Thomas. Ses coefficients changent selon le prix
+$S_j$.
+
+\subsection{Bords et contrôle du résultat}
+
+Les points $j = 0$ et $j = N$ sont fixés par \code{conditionGauche} et
+\code{conditionDroite}. À l'échéance, le code initialise toute la ligne avec le
+payoff, puis réapplique les deux conditions aux bords. La condition droite du call
+utilisée dans le programme est l'approximation asymptotique
+$L - Ke^{-r(T-t)}$ ; à $t = T$, elle donne bien $L - K$. Le sujet imprimé donnait
+une expression qui vaut $K$ à l'échéance et ne rejoint donc pas le payoff lorsque
+$L \neq 2K$. Nous avons comparé les deux versions à $S = L$ : pour les paramètres
+du projet, l'expression imprimée donne environ $110{,}52$ au lieu de $209{,}52$ à
+$t = 0$, soit un écart de $99$. C'est pourquoi nous avons gardé la formule
+corrigée.
+
+Nous vérifions aussi les conditions aux bords et la parité call-put. Ces tests ne
+suffisent pas à eux seuls : nous comparons également les prix à la formule de
+Black--Scholes de la section~\ref{sec:verif}.
 
 % ======================================================================
 \section{EDP réduite : schéma implicite}
@@ -871,13 +967,36 @@ de la position des points de la grille par rapport au strike et aux prix $S_j$.
 
 \subsection{Solveur complet}
 
-\afaire{Ruben}{Même vérification pour l'EDP complète.}
+Pour les mêmes paramètres, la comparaison à la formule exacte donne une erreur
+maximale d'environ $0{,}0004$ pour le put et $0{,}0004$ pour le call. Ces valeurs
+sont inférieures à celles du solveur réduit dans les essais décrits plus haut. Ce
+résultat est cohérent avec l'absence d'interpolation de retour vers une grille en
+prix : le solveur complet calcule directement aux points $S_j$. Les valeurs sont
+celles de notre script de comparaison, distinct du programme de rendu.
 
 % ======================================================================
 \section{Affichage avec SDL3}
 
-\afaire{Ruben}{La classe \code{Sdl}, le passage des valeurs aux pixels, la
-  gestion des deux fenêtres et des événements, et les difficultés rencontrées.}
+La classe publique \code{Sdl} expose une méthode
+\code{afficherOption(prix, complet, reduit, titre)}. Elle reçoit trois vecteurs de
+même taille : les prix $S_j$ et les résultats des deux solveurs. Les fonctions de
+dessin sont privées au fichier \code{sdl.cpp} grâce à un espace de noms anonyme.
+
+Les conversions \code{convertirX} et \code{convertirY} transforment les coordonnées
+mathématiques en pixels. L'axe horizontal va de \code{prix.front()} à
+\code{prix.back()} ; l'axe vertical couvre les minima et maxima des deux méthodes.
+La courbe complète est rouge, la réduite bleue, puis une seconde fenêtre trace
+$|C_{\text{complet}}(0,S_j) - C_{\text{réduit}}(0,S_j)|$. Les graduations sont
+calculées à partir des bornes et choisies parmi des pas simples ($1$, $2$ ou $5$
+fois une puissance de dix).
+
+Pour chaque option, le programme crée deux fenêtres et traite les événements
+jusqu'à leur fermeture. Le contrôle des tailles des vecteurs évite de lire des
+indices inexistants. Une difficulté pratique a été de garder des axes lisibles et
+de redessiner les fenêtres lorsqu'elles sont exposées. Comme les prix des deux
+méthodes sont très proches, la courbe rouge est tracée en épais et la bleue, fine,
+par-dessus : les deux restent ainsi visibles. L'écart absolu est aussi affiché
+séparément.
 
 % ======================================================================
 \section{Comparaison des deux méthodes}
@@ -1220,6 +1339,16 @@ tableau suivant donne les erreurs maximales sur les prix $S_j$ de la grille :
 \end{tabular}
 \end{center}
 
+À première vue, cette superposition peut sembler suspecte, mais elle n'indique pas
+ici une égalité numérique : les écarts maximaux mesurés sont non nuls. Ils valent
+$0{,}0034$ pour le put et $0{,}0047$ pour le call, alors que les prix représentés
+varient sur une échelle pouvant atteindre $210$. L'écart est donc trop petit pour
+être distingué à la résolution de ce graphique. La seconde fenêtre SDL recale son
+axe vertical sur l'erreur et rend cet écart visible. Si le graphique d'erreur était
+une droite exactement nulle, il faudrait contrôler que les deux vecteurs transmis
+viennent bien de deux appels distincts aux solveurs et afficher leur erreur
+maximale avant le tracé.
+
 \subsection{Quelle méthode est la plus précise ?}
 
 C'est l'EDP complète, d'un facteur $8$ environ pour le put et $11$ pour le call.
@@ -1285,47 +1414,114 @@ erreur commune. C'est la comparaison avec la formule exacte
 (section~\ref{sec:verif}) qui montre que les prix sont justes.
 
 % ======================================================================
-\section{Problèmes techniques et solutions}
+\section{Problèmes rencontrés et solutions}
 
 \begin{center}
-\renewcommand{\arraystretch}{1.25}
+\renewcommand{\arraystretch}{1.1}
 \begin{tabular}{p{0.44\linewidth}p{0.48\linewidth}}
   \toprule
-  Problème & Solution \\
+  Difficulté & Comment nous l'avons traitée \\
   \midrule
-  La condition du sujet au bord droit du call contredit le payoff. &
-  Condition déduite de la parité call-put (section~\ref{sec:bord}). \\
-  $\ln s$ n'est pas défini en $s = 0$. &
-  Grille à partir de $s = 0{,}01$, et condition au bord utilisée directement en
-  $S_0 = 0$ (section~\ref{sec:grille}). \\
-  Le bord droit de la grille en $x$ ne correspond pas à un prix fixe. &
-  Prix $s_d(\tau)$ recalculé à chaque pas de temps. \\
-  Les points de la grille en $x$ ne tombent pas sur les prix $S_j$. &
-  Interpolation linéaire. \\
-  Les noms écrits dans les \code{\#include} n'avaient pas les mêmes majuscules que
-  les fichiers. Linux fait la différence, contrairement à Windows et macOS dans
-  leur configuration habituelle. &
-  Noms de fichiers en minuscules partout, et compilation automatique sous Linux et
-  Windows. \\
-  Un programme de vérification contient un second \code{main}, incompatible avec
-  la compilation de \code{*.cpp}. &
-  Programme de comparaison avec la formule exacte gardé hors du projet, résultats
-  donnés dans ce rapport. Les tests courts sont dans \code{main.cpp}
-  (section~\ref{sec:tests}). \\
+  La condition au bord droit du call donnée dans le sujet ne rejoint pas le payoff à
+  l'échéance. &
+  Nous l'avons remplacée par la condition déduite de la parité call-put
+  (section~\ref{sec:bord}). Avec les paramètres du projet, la formule du sujet donne
+  $110{,}52$ à $S = L$, au lieu de $209{,}52$. \\
+  Aux points intérieurs, chaque valeur dépend de ses deux voisines. Aux bords, les
+  valeurs sont déjà connues grâce aux conditions de l'option. &
+  Nous ajoutons les contributions des bords au second membre. Seules les $N-1$
+  valeurs intérieures sont inconnues. \\
+  Le logarithme $\ln s$ n'est pas défini en $s = 0$, et la grille régulière en $x$ ne
+  tombe pas directement sur les prix $S_j$. &
+  La grille réduite commence à $s = 0{,}01$. Pour $S_0 = 0$, nous utilisons
+  directement la condition de bord. Pour les autres prix, nous interpolons entre les
+  points de la grille en $x$ (section~\ref{sec:grille}). \\
+  Le bord droit de la grille en $x$ correspond à un prix qui varie avec le temps. &
+  Nous recalculons ce prix, noté $s_d(\tau)$, à chaque pas de temps. \\
+  Le temps est parcouru dans un sens différent selon la méthode. &
+  La méthode complète part de $t = T$ et remonte jusqu'à $t = 0$. La méthode réduite
+  utilise $\tau = T - t$, qui avance de $0$ à $T$. \\
+  Nous voulions partager le code entre les puts et les calls. &
+  Les deux classes héritent de \code{Option} et fournissent chacune leur payoff et
+  leurs conditions aux bords. \\
+  Il fallait comprendre pourquoi \code{j = k + 1} dans \code{construireSysteme}. &
+  \code{k} indexe les inconnues du système de Thomas de $0$ à $N-2$ ; \code{j} indexe
+  les points intérieurs de la grille de prix de $1$ à $N-1$. \\
+  Les courbes des solveurs semblent confondues sur le graphique. &
+  Leurs écarts sont non nuls, mais trop petits pour être visibles à cette échelle.
+  Nous affichons aussi l'erreur sur un graphique séparé. \\
+  Les noms dans les \code{\#include} ne correspondaient pas toujours aux noms des
+  fichiers. Linux distingue les majuscules et les minuscules. &
+  Nous avons uniformisé les noms de fichiers en minuscules et ajouté une compilation
+  automatique sous Linux et Windows. \\
+  Le programme de comparaison aurait ajouté un second \code{main}, ce qui aurait gêné
+  la compilation de tous les fichiers \code{*.cpp}. &
+  Nous avons gardé ce programme séparé. Les résultats sont présentés dans le rapport ;
+  les tests courts restent dans \code{main.cpp} (section~\ref{sec:tests}). \\
   \bottomrule
 \end{tabular}
 \end{center}
 
-\afaire{Ruben}{Ajouter les problèmes rencontrés sur l'EDP complète et SDL3.}
-
 % ======================================================================
 \section{Conclusion}
 
-\afaire{à deux}{Bilan du projet.}
+Nous avons implémenté deux façons de calculer le prix d'une option européenne : le
+schéma de Crank--Nicolson sur l'EDP complète et un schéma implicite sur l'équation de
+la chaleur obtenue par changement de variables. Les deux méthodes partagent les
+classes \code{Option}, \code{Put} et \code{Call}, ainsi que le solveur de systèmes
+tridiagonaux. Les tests de conditions aux bords, de parité et de comparaison à la
+formule exacte donnent des contrôles complémentaires. Le travail a aussi montré
+l'importance de vérifier les conditions aux limites, de préciser les indices de grille
+et de ne pas conclure à l'égalité de deux méthodes à partir d'un graphique seul.
 
-\section*{Sources}
+% ======================================================================
+\renewcommand{\refname}{Sources}
+\begin{thebibliography}{9}
 
-\afaire{à deux}{Citer les documents réellement consultés sur les deux schémas
-  numériques, l'algorithme de Thomas et SDL3.}
+\bibitem{alphahedge} Alpha Hedge Services, « Valorisation des options européennes par
+  différences finies de Crank--Nicolson », 17 décembre 2026.
+  \href{https://alphahedgeservices.com/research/black-scholes-crank-nicolson}{Étude et
+  démonstration en ligne}. Dans l'étude, $S_i = ih$ correspond à notre
+  $S = j\,\code{pasPrix}$. Leur indice $i$ joue le rôle de notre indice $j$, et leur
+  pas d'espace $h$ correspond à \code{pasPrix}. Le pas de temps de l'étude, noté $k$,
+  correspond à \code{pasTemps} chez nous. Dans l'étude, le temps restant $\tau$
+  augmente de $0$ à $T$ ; c'est aussi le cas dans notre solveur réduit. Notre solveur
+  complet, lui, parcourt $t$ de $T$ vers $0$. Attention : notre \code{k} dans
+  \code{construireSysteme} est seulement un indice de boucle. Enfin, leurs
+  coefficients $a_i, b_i, c_i$ correspondent à nos $\alpha, \beta, \gamma$, placés dans
+  \code{sousDiag}, \code{diag} et \code{surDiag} ; leur second membre correspond à
+  \code{second}.
+
+\bibitem{cranknicolson} J. Crank et P. Nicolson, « A practical method for numerical
+  evaluation of solutions of partial differential equations of the heat-conduction
+  type », \emph{Mathematical Proceedings of the Cambridge Philosophical Society},
+  43(1), 1947, p. 50--67.
+  \href{https://doi.org/10.1017/S0305004100023197}{Article et DOI}.
+
+\bibitem{oxford} University of Oxford, « The Thomas Algorithm », dans \emph{Numerical
+  Solution of Differential Equations}, p. 9--18.
+  \href{https://www.cs.ox.ac.uk/files/1180/lecture10-handout.pdf}{Document PDF}.
+
+% Référence à vérifier : quand c'est fait, retirer \color{red}.
+\bibitem{thomas} {\color{red} L. H. Thomas, \emph{Elliptic Problems in Linear Difference
+  Equations over a Network}, Watson Scientific Computing Laboratory Report, Columbia
+  University, 1949.
+  \href{https://www.lib.ncsu.edu/findingaids/mc00210}{Notice des archives de North
+  Carolina State University}.}
+
+\bibitem{sdl} SDL Project, documentation officielle de SDL3. La page générale sert
+  d'index ; les pages directement utiles à notre code sont :
+  \href{https://wiki.libsdl.org/SDL3/SDL_Init}{\code{SDL\_Init}},
+  \href{https://wiki.libsdl.org/SDL3/SDL_CreateWindow}{\code{SDL\_CreateWindow}},
+  \href{https://wiki.libsdl.org/SDL3/SDL_CreateRenderer}{\code{SDL\_CreateRenderer}},
+  \href{https://wiki.libsdl.org/SDL3/SDL_RenderLine}{\code{SDL\_RenderLine}},
+  \href{https://wiki.libsdl.org/SDL3/SDL_RenderDebugText}{\code{SDL\_RenderDebugText}},
+  \href{https://wiki.libsdl.org/SDL3/SDL_PollEvent}{\code{SDL\_PollEvent}}
+  et \href{https://wiki.libsdl.org/SDL3/SDL_EventType}{\code{SDL\_EventType}}.
+  \href{https://wiki.libsdl.org/SDL3/CategoryAPI}{Index complet des API SDL3}.
+
+\end{thebibliography}
+
+\afaire{à deux}{La référence~\cite{thomas}, transmise par Aurélien, reste à vérifier.}
 
 \end{document}
