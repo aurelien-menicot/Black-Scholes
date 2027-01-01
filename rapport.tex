@@ -906,7 +906,7 @@ avons mesurées séparément :
   \toprule
   Erreur maximale & Put & Call \\
   \midrule
-  Schéma seul & $0{,}0014$ & $0{,}0014$ \\
+  Schéma seul, pour $s \ge 0{,}3$ & $0{,}0014$ & $0{,}0014$ \\
   Interpolation seule & $0{,}0043$ & $0{,}0056$ \\
   Les deux ensemble & $0{,}0031$ & $0{,}0044$ \\
   \bottomrule
@@ -916,6 +916,13 @@ avons mesurées séparément :
 C'est donc l'interpolation qui domine. L'erreur totale est plus petite que celle
 de l'interpolation seule, car les deux erreurs sont de signes opposés vers
 $s = 92$, où elles sont les plus grandes, et se compensent en partie.
+
+\paragraph{Pourquoi $s \ge 0{,}3$ ?} C'est le premier prix non nul que l'on calcule.
+En dessous, l'erreur du put monte à $0{,}0091$ au premier point de la grille, en
+$s \approx 0{,}0091$. Elle vient de la condition au bord gauche : elle y impose
+$Ke^{-rT}$, le prix exact en $s = 0$, alors que le prix exact en ce point est plus
+petit d'environ $s$. Cette erreur disparaît vite : elle est inférieure à $0{,}0014$
+dès $s = 0{,}012$, et ne touche donc aucun prix $S_j$.
 
 \paragraph{Pourquoi l'interpolation est-elle moins bonne près du strike ?}
 Interpoler revient à remplacer la courbe par une droite entre deux points. Plus
