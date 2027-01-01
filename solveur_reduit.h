@@ -15,18 +15,18 @@
  */
 class SolveurReduit {
 private:
-    double T_;      ///< Temps terminal.
-    double r_;      ///< Taux d'intérêt.
-    double sigma_;  ///< Volatilité du sous-jacent.
-    double K_;      ///< Strike.
-    double L_;      ///< Borne maximale du prix du sous-jacent.
-    int M_;         ///< Nombre d'intervalles en temps.
-    int N_;         ///< Nombre d'intervalles en espace.
+    double T_;      // Temps terminal.
+    double r_;      // Taux d'intérêt.
+    double sigma_;  // Volatilité du sous-jacent.
+    double K_;      // Strike.
+    double L_;      // Borne maximale du prix du sous-jacent.
+    int M_;         // Nombre d'intervalles en temps.
+    int N_;         // Nombre d'intervalles en espace.
 
-    double a_;     ///< Vitesse de décalage a = r - sigma^2/2.
-    double xMin_;  ///< Bord gauche de la grille : ln(0.01), car ln(0) n'existe pas.
-    double xMax_;  ///< Bord droit de la grille : ln(L) + a*T.
-    double pasX_;  ///< Pas de la grille en x.
+    double a_;     // Vitesse de décalage a = r - sigma^2/2.
+    double xMin_;  // Bord gauche de la grille : ln(0.01), car ln(0) n'existe pas.
+    double xMax_;  // Bord droit de la grille : ln(L) + a*T.
+    double pasX_;  // Pas de la grille en x.
 
     /**
      * @brief Avance la solution d'un pas de temps avec le schéma implicite.
@@ -42,10 +42,7 @@ private:
      * @param option Option à calculer, pour la valeur en S = 0.
      * @return Valeurs de C(0,S_j), pour j allant de 0 à N.
      */
-    std::vector<double> revenirAuxPrix(
-        const std::vector<double>& u,
-        const Option& option
-    ) const;
+    std::vector<double> revenirAuxPrix(const std::vector<double>& u, const Option& option) const;
 
 public:
     /**
@@ -58,15 +55,7 @@ public:
      * @param M Nombre d'intervalles en temps.
      * @param N Nombre d'intervalles en espace.
      */
-    SolveurReduit(
-        double T,
-        double r,
-        double sigma,
-        double K,
-        double L,
-        int M,
-        int N
-    );
+    SolveurReduit(double T,double r,double sigma,double K,double L,int M,int N);
 
     /**
      * @brief Calcule C(0,S) après résolution de l'EDP réduite.
