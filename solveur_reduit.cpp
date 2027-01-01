@@ -70,7 +70,7 @@ std::vector<double> SolveurReduit::revenirAuxPrix(const std::vector<double>& u,c
         double position = (x - xMin_) / pasX_;
 
         // x est entre les points i et i+1. Pour S = L, x est le dernier point de la grille : on se limite à i = N-1 pour que i+1 existe.
-        int i = std::min(static_cast<int>(position), N_ - 1); // static_cast<int> convertie le nombre en entier en supprimant les décimales.
+        int i = std::min(static_cast<int>(position), N_ - 1); // static_cast<int> convertit le nombre en entier en supprimant les décimales.
         double poids = position - i;
 
         double valeur = (1.0 - poids) * u[i] + poids * u[i + 1]; // Moyenne pondérée des valeurs aux points i et i+1 : plus x est proche d'un point, plus ce point compte.
