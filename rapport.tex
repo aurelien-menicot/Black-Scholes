@@ -906,7 +906,7 @@ avons mesurées séparément :
   \toprule
   Erreur maximale & Put & Call \\
   \midrule
-  Schéma seul & $0{,}0014$ & $0{,}0014$ \\
+  Schéma seul, pour $s \ge 0{,}3$ & $0{,}0014$ & $0{,}0014$ \\
   Interpolation seule & $0{,}0043$ & $0{,}0056$ \\
   Les deux ensemble & $0{,}0031$ & $0{,}0044$ \\
   \bottomrule
@@ -916,6 +916,13 @@ avons mesurées séparément :
 C'est donc l'interpolation qui domine. L'erreur totale est plus petite que celle
 de l'interpolation seule, car les deux erreurs sont de signes opposés vers
 $s = 92$, où elles sont les plus grandes, et se compensent en partie.
+
+\paragraph{Pourquoi $s \ge 0{,}3$ ?} C'est le premier prix non nul que l'on calcule.
+En dessous, l'erreur du put monte à $0{,}0091$ au premier point de la grille, en
+$s \approx 0{,}0091$. Elle vient de la condition au bord gauche : elle y impose
+$Ke^{-rT}$, le prix exact en $s = 0$, alors que le prix exact en ce point est plus
+petit d'environ $s$. Cette erreur disparaît vite : elle est inférieure à $0{,}0014$
+dès $s = 0{,}012$, et ne touche donc aucun prix $S_j$.
 
 \paragraph{Pourquoi l'interpolation est-elle moins bonne près du strike ?}
 Interpoler revient à remplacer la courbe par une droite entre deux points. Plus
@@ -1416,12 +1423,12 @@ grille plus fine.
 
 Deux méthodes qui donnent le même résultat peuvent se tromper ensemble, car elles
 partagent les classes \code{Put} et \code{Call} et la fonction
-\code{resoudreTridiagonal}. En voici un exemple : avec la condition du sujet au
-bord droit du call (section~\ref{sec:bord}), les deux solveurs donnent exactement
-$110{,}52$ en $s = 300$, alors que le prix exact est $209{,}52$. Comparer les deux
-méthodes peut donc révéler une erreur dans un seul solveur, mais pas une
+\code{resoudreTridiagonal}. Par exemple, lorsque nous avions gardé la condition du
+sujet au bord droit du call (section~\ref{sec:bord}), les deux solveurs donnaient
+exactement $110{,}52$ en $s = 300$, alors que le prix exact est $209{,}52$. Comparer
+les deux méthodes peut donc révéler une erreur dans un seul solveur, mais pas une
 erreur commune. C'est la comparaison avec la formule exacte
-(section~\ref{sec:verif}) qui montre que les prix sont justes.
+(section~\ref{sec:verif}) qui nous a montré que les prix étaient justes.
 
 % ======================================================================
 \section{Problèmes rencontrés et solutions}
@@ -1475,53 +1482,89 @@ erreur commune. C'est la comparaison avec la formule exacte
 % ======================================================================
 \section{Conclusion}
 
-Nous avons implémenté deux façons de calculer le prix d'une option européenne : le
-schéma de Crank--Nicolson sur l'EDP complète et un schéma implicite sur l'équation de
-la chaleur obtenue par changement de variables. Les deux méthodes partagent les
-classes \code{Option}, \code{Put} et \code{Call}, ainsi que le solveur de systèmes
-tridiagonaux. Les tests de conditions aux bords, de parité et de comparaison à la
-formule exacte donnent des contrôles complémentaires. Le travail a aussi montré
-l'importance de vérifier les conditions aux limites, de préciser les indices de grille
-et de ne pas conclure à l'égalité de deux méthodes à partir d'un graphique seul.
+Avec les paramètres du projet et une grille de $1000$ intervalles en temps et en
+prix, les deux méthodes donnent des prix très proches. Leurs courbes se superposent à
+l'échelle du graphique, mais l'écart maximal atteint $0{,}0034$ pour le put et
+$0{,}0047$ pour le call.
+
+La comparaison avec la formule exacte montre que, sur cette grille, l'EDP complète est
+plus précise : son erreur maximale est d'environ $0{,}0004$ pour le put comme pour le
+call, contre $0{,}0031$ et $0{,}0044$ pour l'EDP réduite. L'écart vient principalement
+de l'interpolation nécessaire pour ramener les résultats de la grille régulière en $x$
+aux prix $S_j$. L'EDP complète calcule directement aux prix de la grille.
+
+L'EDP réduite reste utile : le changement de variables ramène l'équation à une équation
+de la chaleur à coefficients constants. Dans notre implémentation, cette simplification
+ne compense toutefois pas l'erreur d'interpolation. Cette conclusion vaut pour les
+paramètres et les grilles étudiés ; elle ne permet pas d'affirmer qu'une méthode sera
+toujours plus précise que l'autre. La comparaison à la formule exacte reste nécessaire,
+car les deux solveurs partagent certaines parties du code et pourraient donc avoir une
+erreur commune.
+
+Le travail a aussi montré l'importance de vérifier les conditions aux limites, de
+préciser les indices de grille et de ne pas conclure à l'égalité de deux méthodes à
+partir d'un graphique seul.
 
 % ======================================================================
 \renewcommand{\refname}{Sources}
 \begin{thebibliography}{9}
+\small
 
 \bibitem{alphahedge} Alpha Hedge Services, « Valorisation des options européennes par
-  différences finies de Crank--Nicolson », 17 décembre 2026.
-  \href{https://alphahedgeservices.com/research/black-scholes-crank-nicolson}{Étude et
-  démonstration en ligne}. Dans l'étude, $S_i = ih$ correspond à notre
-  $S = j\,\code{pasPrix}$. Leur indice $i$ joue le rôle de notre indice $j$, et leur
-  pas d'espace $h$ correspond à \code{pasPrix}. Le pas de temps de l'étude, noté $k$,
-  correspond à \code{pasTemps} chez nous. Dans l'étude, le temps restant $\tau$
-  augmente de $0$ à $T$ ; c'est aussi le cas dans notre solveur réduit. Notre solveur
-  complet, lui, parcourt $t$ de $T$ vers $0$. Attention : notre \code{k} dans
-  \code{construireSysteme} est seulement un indice de boucle. Enfin, leurs
-  coefficients $a_i, b_i, c_i$ correspondent à nos $\alpha, \beta, \gamma$, placés dans
-  \code{sousDiag}, \code{diag} et \code{surDiag} ; leur second membre correspond à
+  différences finies de Crank--Nicolson », étude et démonstration en ligne, voir 3.2 et
+  3.3. \url{https://alphahedgeservices.com/research/black-scholes-crank-nicolson}
+
+  Dans l'étude, $S_i = ih$ correspond à notre $S = j\,\code{pasPrix}$. Leur indice $i$
+  joue le rôle de notre indice $j$, et leur pas d'espace $h$ correspond à
+  \code{pasPrix}. Le pas de temps de l'étude, noté $k$, correspond à \code{pasTemps}
+  chez nous. Dans l'étude, le temps restant $\tau$ augmente de $0$ à $T$ ; c'est aussi
+  le cas dans notre solveur réduit. Notre solveur complet, lui, parcourt $t$ de $T$ vers
+  $0$. Attention : notre \code{k} dans \code{construireSysteme} est seulement un indice
+  de boucle.
+
+  Enfin, les coefficients $a_i, b_i, c_i$ décrivent les contributions des points voisins
+  dans l'équation discrétisée en espace. Ils correspondent dans notre code à
+  \code{alpha}, \code{beta} et \code{gamma}. Le schéma de Crank--Nicolson les combine
+  ensuite avec $\code{pasTemps}/2$ pour construire \code{sousDiag}, \code{diag},
+  \code{surDiag} et \code{second}. Les bords, qui sont connus, sont ajoutés à
   \code{second}.
 
-\bibitem{cranknicolson} J. Crank et P. Nicolson, « A practical method for numerical
-  evaluation of solutions of partial differential equations of the heat-conduction
-  type », \emph{Mathematical Proceedings of the Cambridge Philosophical Society},
-  43(1), 1947, p. 50--67.
-  \href{https://doi.org/10.1017/S0305004100023197}{Article et DOI}.
+\bibitem{oxford} Université d'Oxford, « The Thomas Algorithm », dans \emph{Numerical
+  Solution of Differential Equations}, diapositives 9 à 18.
+  \url{https://www.cs.ox.ac.uk/files/1180/lecture10-handout.pdf}
 
-\bibitem{oxford} University of Oxford, « The Thomas Algorithm », dans \emph{Numerical
-  Solution of Differential Equations}, p. 9--18.
-  \href{https://www.cs.ox.ac.uk/files/1180/lecture10-handout.pdf}{Document PDF}.
+  Dans le système du document, les coefficients $a_j, b_j, c_j, d_j$ correspondent à
+  \code{-sousDiag[i]}, \code{diag[i]}, \code{-surDiag[i]} et \code{second[i]}, avec
+  $i = j - 1$ car le code commence ses indices à $0$. Pendant l'élimination, le vecteur
+  \code{x} contient les seconds membres transformés $f_j$, tandis que le vecteur
+  \code{c} contient l'opposé des coefficients $e_j$. Le vecteur \code{x} est ensuite
+  complété par la remontée pour obtenir la solution.
 
-\bibitem{sdl} SDL Project, documentation officielle de SDL3. La page générale sert
-  d'index ; les pages directement utiles à notre code sont :
-  \href{https://wiki.libsdl.org/SDL3/SDL_Init}{\code{SDL\_Init}},
-  \href{https://wiki.libsdl.org/SDL3/SDL_CreateWindow}{\code{SDL\_CreateWindow}},
-  \href{https://wiki.libsdl.org/SDL3/SDL_CreateRenderer}{\code{SDL\_CreateRenderer}},
-  \href{https://wiki.libsdl.org/SDL3/SDL_RenderLine}{\code{SDL\_RenderLine}},
-  \href{https://wiki.libsdl.org/SDL3/SDL_RenderDebugText}{\code{SDL\_RenderDebugText}},
-  \href{https://wiki.libsdl.org/SDL3/SDL_PollEvent}{\code{SDL\_PollEvent}}
-  et \href{https://wiki.libsdl.org/SDL3/SDL_EventType}{\code{SDL\_EventType}}.
-  \href{https://wiki.libsdl.org/SDL3/CategoryAPI}{Index complet des API SDL3}.
+\bibitem{sdl} Documentation officielle de SDL3. La page générale sert d'index.
+  \url{https://wiki.libsdl.org/SDL3/CategoryAPI}
+  \begin{itemize}
+    \item Initialisation et fenêtres : \code{SDL\_Init}, \code{SDL\_CreateWindow},
+      \code{SDL\_CreateRenderer}, puis \code{SDL\_DestroyRenderer},
+      \code{SDL\_DestroyWindow} et \code{SDL\_Quit}. En cas d'échec,
+      \code{SDL\_GetError} fournit un message d'erreur.
+    \item Dessiner les courbes et le texte : \code{SDL\_SetRenderDrawColor} choisit la
+      couleur, \code{SDL\_RenderClear} efface la fenêtre, \code{SDL\_RenderLine} trace
+      les segments des courbes et \code{SDL\_RenderFillRect} dessine les petits
+      rectangles utilisés pour tracer les axes et les graduations en épais.
+      \code{SDL\_RenderPresent} affiche ensuite le dessin. Les graduations utilisent
+      \code{SDL\_RenderDebugText}, qui n'affiche que les caractères ASCII.
+    \item Taille et placement des fenêtres : \code{SDL\_SetRenderLogicalPresentation}
+      garde un repère de dessin fixe ; \code{SDL\_GetDisplayUsableBounds} et
+      \code{SDL\_GetWindowBordersSize} aident à placer les fenêtres à l'écran.
+      \code{SDL\_SetWindowSize} règle la taille de la fenêtre, et
+      \code{SDL\_SetWindowPosition} choisit où elle apparaît à l'écran.
+    \item Événements et fermeture : \code{SDL\_PollEvent} récupère les événements ;
+      \code{SDL\_EventType} liste leurs types, dont nous utilisons
+      \code{SDL\_EVENT\_QUIT}, \code{SDL\_EVENT\_WINDOW\_CLOSE\_REQUESTED} et
+      \code{SDL\_EVENT\_WINDOW\_EXPOSED}. \code{SDL\_GetWindowFromEvent} identifie la
+      fenêtre concernée, \code{SDL\_HideWindow} la masque et \code{SDL\_Delay} ralentit
+      légèrement la boucle d'attente.
+  \end{itemize}
 
 \end{thebibliography}
 
